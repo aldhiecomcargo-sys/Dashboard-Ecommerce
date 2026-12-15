@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Sinkronisasi Data 4 Tab (Trend_Data, Efficiency_Data, Penalty_Data, Volume_Data)
-dari Feishu Online Sheets (atau Excel 4 tab) ke Supabase (chunked format v5)
-untuk Dashboard E-Commerce J&T Cargo.
+Sinkronisasi Data dari Feishu Online Sheets (3 Tab Gabungan: Trend_Efficiency_Data,
+Penalty_Data, Volume_Data — atau 4 Tab Lama: Trend_Data, Efficiency_Data, Penalty_Data, Volume_Data)
+ke Supabase (chunked format v5) untuk Dashboard E-Commerce J&T Cargo.
 
 1) Tarik langsung dari Feishu Online Sheets (Spreadsheet Token default: Oi4vsCckDhxQbDtrlCLlSBnHgjA):
    Set env FEISHU_APP_ID dan FEISHU_APP_SECRET, lalu jalankan:
@@ -180,7 +180,7 @@ def load_rows_from_feishu_sheet(spreadsheet_token):
         token=tat,
     )
     sheets = (meta.get("data") or {}).get("sheets") or []
-    by_title = {s.get("title"): s for s in sheets}
+    by_title = {str(s.get("title") or "").strip(): s for s in sheets}
     print("[Feishu Sheets] Tab ditemukan:", [s.get("title") for s in sheets])
 
     def read_tab(title, max_col):
@@ -192,11 +192,35 @@ def load_rows_from_feishu_sheet(spreadsheet_token):
         print(f"[Feishu Sheets] Membaca '{title}' (sheet_id={sid}, max_rows={rc:,}) ...")
         return iter_feishu_sheet_rows(tat, spreadsheet_token, sid, max_col_letter=max_col, total_rows=rc)
 
-    return aggregate_four_tabs(
-        read_tab("Trend_Data", "F"),
-        read_tab("Efficiency_Data", "H"),
-        read_tab("Penalty_Data", "L"),
-        read_tab("Volume_Data", "F"),
+    if "Trend_Efficiency_Data" in by_title:
+        return aggregate_tabs(
+            trend_iter=None,
+            eff_iter=None,
+            pen_iter=read_tab("Penalty_Data", "L"),
+            vol_iter=read_tab("Volume_Data", "F"),
+            combined_te_iter=read_tab("Trend_Efficiency_Data", "H"),
+            t_sheet_name="Trend_Efficiency_Data",
+            e_sheet_name="Trend_Efficiency_Data",
+        )
+    if "Trend_Data" in by_title and "Efficiency_Data" in by_title:
+        return aggregate_tabs(
+            trend_iter=read_tab("Trend_Data", "F"),
+            eff_iter=read_tab("Efficiency_Data", "H"),
+            pen_iter=read_tab("Penalty_Data", "L"),
+            vol_iter=read_tab("Volume_Data", "F"),
+        )
+    if "Efficiency_Data" in by_title:
+        return aggregate_tabs(
+            trend_iter=None,
+            eff_iter=None,
+            pen_iter=read_tab("Penalty_Data", "L"),
+            vol_iter=read_tab("Volume_Data", "F"),
+            combined_te_iter=read_tab("Efficiency_Data", "H"),
+            t_sheet_name="Efficiency_Data",
+            e_sheet_name="Efficiency_Data",
+        )
+    raise RuntimeError(
+        f"Tab 'Trend_Efficiency_Data' (atau 'Trend_Data' & 'Efficiency_Data') tidak ditemukan pada Feishu Sheets {spreadsheet_token}"
     )
 
 
@@ -206,17 +230,50 @@ def load_rows_from_excel(xlsx_path):
     print(f"[Excel] Membaca {xlsx_path} ...")
     wb = openpyxl.load_workbook(xlsx_path, read_only=True, data_only=True)
     try:
-        return aggregate_four_tabs(
-            wb["Trend_Data"].iter_rows(values_only=True),
-            wb["Efficiency_Data"].iter_rows(values_only=True),
-            wb["Penalty_Data"].iter_rows(values_only=True),
-            wb["Volume_Data"].iter_rows(values_only=True),
+        names = set(wb.sheetnames)
+        if "Trend_Efficiency_Data" in names:
+            return aggregate_tabs(
+                trend_iter=None,
+                eff_iter=None,
+                pen_iter=wb["Penalty_Data"].iter_rows(values_only=True),
+                vol_iter=wb["Volume_Data"].iter_rows(values_only=True),
+                combined_te_iter=wb["Trend_Efficiency_Data"].iter_rows(values_only=True),
+                t_sheet_name="Trend_Efficiency_Data",
+                e_sheet_name="Trend_Efficiency_Data",
+            )
+        if "Trend_Data" in names and "Efficiency_Data" in names:
+            return aggregate_tabs(
+                trend_iter=wb["Trend_Data"].iter_rows(values_only=True),
+                eff_iter=wb["Efficiency_Data"].iter_rows(values_only=True),
+                pen_iter=wb["Penalty_Data"].iter_rows(values_only=True),
+                vol_iter=wb["Volume_Data"].iter_rows(values_only=True),
+            )
+        return aggregate_tabs(
+            trend_iter=None,
+            eff_iter=None,
+            pen_iter=wb["Penalty_Data"].iter_rows(values_only=True),
+            vol_iter=wb["Volume_Data"].iter_rows(values_only=True),
+            combined_te_iter=wb["Efficiency_Data"].iter_rows(values_only=True),
+            t_sheet_name="Efficiency_Data",
+            e_sheet_name="Efficiency_Data",
         )
     finally:
         wb.close()
 
 
 def aggregate_four_tabs(trend_iter, eff_iter, pen_iter, vol_iter):
+    return aggregate_tabs(trend_iter, eff_iter, pen_iter, vol_iter)
+
+
+def aggregate_tabs(
+    trend_iter,
+    eff_iter,
+    pen_iter,
+    vol_iter,
+    combined_te_iter=None,
+    t_sheet_name="Trend_Data",
+    e_sheet_name="Efficiency_Data",
+):
     dict_arr = []
     dict_idx = {}
 
@@ -227,30 +284,56 @@ def aggregate_four_tabs(trend_iter, eff_iter, pen_iter, vol_iter):
             dict_arr.append(s)
         return dict_idx[s]
 
-    # 1. Trend_Data
     t_agg = defaultdict(float)
-    for i, row in enumerate(trend_iter):
-        if i == 0 or not row or row[0] is None:
-            continue
-        d = norm_date(row[0])
-        if not d:
-            continue
-        key = (d, norm_plat(row[1]), norm_str(row[2], "Unknown Area"), norm_kat(row[3], "Lainnya 其他"), norm_str(row[4], "Unknown"))
-        t_agg[key] += norm_num(row[5] if len(row) > 5 else 0)
-
-    # 2. Efficiency_Data
     e_agg = defaultdict(lambda: [0.0, 0.0, 0.0])
-    for i, row in enumerate(eff_iter):
-        if i == 0 or not row or row[0] is None:
-            continue
-        d = norm_date(row[0])
-        if not d:
-            continue
-        key = (d, norm_plat(row[1], "Semua Platform"), norm_str(row[2], "Unknown Area"), norm_kat(row[3], "Umum 常规"), norm_str(row[4], "Unknown"))
-        arr = e_agg[key]
-        arr[0] += norm_num(row[5] if len(row) > 5 else 0)
-        arr[1] += norm_num(row[6] if len(row) > 6 else 0)
-        arr[2] += norm_num(row[7] if len(row) > 7 else 0)
+
+    if combined_te_iter is not None:
+        # Tab gabungan Trend_Efficiency_Data (Kolom A..H):
+        # - Tren komplain menarik pure kolom F (Complaint Count)
+        # - Efisiensi menarik kolom F (Complaint Count), G (Efektif Count), H (Tidak Efektif Count)
+        for i, row in enumerate(combined_te_iter):
+            if i == 0 or not row or row[0] is None:
+                continue
+            d = norm_date(row[0])
+            if not d:
+                continue
+            area = norm_str(row[2], "Unknown Area")
+            outlet = norm_str(row[4], "Unknown")
+            cnt = norm_num(row[5] if len(row) > 5 else 0)
+            ef = norm_num(row[6] if len(row) > 6 else 0)
+            tef = norm_num(row[7] if len(row) > 7 else 0)
+
+            t_key = (d, norm_plat(row[1]), area, norm_kat(row[3], "Lainnya 其他"), outlet)
+            t_agg[t_key] += cnt
+
+            e_key = (d, norm_plat(row[1], "Semua Platform"), area, norm_kat(row[3], "Umum 常规"), outlet)
+            arr = e_agg[e_key]
+            arr[0] += cnt
+            arr[1] += ef
+            arr[2] += tef
+    else:
+        # 1. Trend_Data
+        for i, row in enumerate(trend_iter):
+            if i == 0 or not row or row[0] is None:
+                continue
+            d = norm_date(row[0])
+            if not d:
+                continue
+            key = (d, norm_plat(row[1]), norm_str(row[2], "Unknown Area"), norm_kat(row[3], "Lainnya 其他"), norm_str(row[4], "Unknown"))
+            t_agg[key] += norm_num(row[5] if len(row) > 5 else 0)
+
+        # 2. Efficiency_Data
+        for i, row in enumerate(eff_iter):
+            if i == 0 or not row or row[0] is None:
+                continue
+            d = norm_date(row[0])
+            if not d:
+                continue
+            key = (d, norm_plat(row[1], "Semua Platform"), norm_str(row[2], "Unknown Area"), norm_kat(row[3], "Umum 常规"), norm_str(row[4], "Unknown"))
+            arr = e_agg[key]
+            arr[0] += norm_num(row[5] if len(row) > 5 else 0)
+            arr[1] += norm_num(row[6] if len(row) > 6 else 0)
+            arr[2] += norm_num(row[7] if len(row) > 7 else 0)
 
     # 3. Penalty_Data
     p_agg = defaultdict(lambda: [0.0, 0.0])
@@ -313,7 +396,7 @@ def aggregate_four_tabs(trend_iter, eff_iter, pen_iter, vol_iter):
         "p": p_list,
         "vol": vol_list,
         "m": m_meta,
-        "s": {"t": "Trend_Data", "e": "Efficiency_Data", "p": "Penalty_Data", "vol": "Volume_Data"},
+        "s": {"t": t_sheet_name, "e": e_sheet_name, "p": "Penalty_Data", "vol": "Volume_Data"},
     }
 
 
