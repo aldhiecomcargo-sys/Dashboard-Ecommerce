@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+"""
+Sinkronisasi Data 4 Tab (Trend_Data, Efficiency_Data, Penalty_Data, Volume_Data)
+dari Feishu Online Sheets (atau Excel 4 tab) ke Supabase (chunked format v5)
+untuk Dashboard E-Commerce J&T Cargo.
+
+1) Tarik langsung dari Feishu Online Sheets (Spreadsheet Token default: Oi4vsCckDhxQbDtrlCLlSBnHgjA):
+   Set env FEISHU_APP_ID dan FEISHU_APP_SECRET, lalu jalankan:
+     python sync_feishu_to_supabase.py --feishu-sheet Oi4vsCckDhxQbDtrlCLlSBnHgjA
+
+2) Atau dari file Excel lokal (.xlsx) hasil download:
+     python sync_feishu_to_supabase.py "Template_Import_Dashboard_E-Commerce.xlsx"
+
+Dependensi opsional untuk Excel: pip install openpyxl
+(Untuk --feishu-sheet murni memakai Python standard library, tanpa library tambahan!)
+"""
+
+import argparse
+import datetime as dt
+import json
+import os
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://pdjrbzyvddhbtithhrxj.supabase.co")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "sb_publishable_AoPAo-fU6AUYXP2xmDuHAg_xTzApnKG")
+SUPABASE_TABLE = os.environ.get("SUPABASE_TABLE", "dashboard_snapshots")
+ROW_ID = os.environ.get("SUPABASE_ROW_ID", "latest_e_commerce")
+CHUNK_SIZE = 12000
+
+FEISHU_DOMAIN = os.environ.get("FEISHU_DOMAIN", "https://open.larksuite.com").rstrip("/")
+FEISHU_APP_ID = os.environ.get("FEISHU_APP_ID", "")
+FEISHU_APP_SECRET = os.environ.get("FEISHU_APP_SECRET", "")
+DEFAULT_SPREADSHEET_TOKEN = "Oi4vsCckDhxQbDtrlCLlSBnHgjA"
+
+
+def norm_date(v):
+    if v is None or v == "":
+        return ""
+    if isinstance(v, (dt.datetime, dt.date)):
+        return v.strftime("%Y-%m-%d")
+    if isinstance(v, (int, float)) and 20000 < float(v) < 90000:
+        base = dt.datetime(1899, 12, 30) + dt.timedelta(days=int(float(v) + 1e-7))
+        return base.strftime("%Y-%m-%d")
+    s = str(v).strip()
+    if not s:
+        return ""
+    if s.replace(".", "", 1).isdigit():
+        num = float(s)
+        if 20000 < num < 90000:
+            base = dt.datetime(1899, 12, 30) + dt.timedelta(days=int(num + 1e-7))
+            return base.strftime("%Y-%m-%d")
+    if len(s) >= 10 and s[4] == "-" and s[7] == "-":
+        return s[:10]
+    for fmt in ("%d-%m-%Y", "%d/%m/%Y", "%Y/%m/%d"):
+        try:
+            return dt.datetime.strptime(s[:10], fmt).strftime("%Y-%m-%d")
+        except Exception:
+            pass
+    return s[:10]
+
+
+def norm_plat(v, default="Unknown Platform"):
+    if v is None:
+        return default
+    s = str(v).strip()
+    if not s or s.lower() in ("nan", "none", "null"):
+        return default
+    low = s.lower()
+    if low == "shopee":
+        return "Shopee"
+    if low == "tiktok":
+        return "TikTok"
+    if low == "lazada":
+        return "Lazada"
+    if low == "blibli":
+        return "Blibli"
+    if low == "tokopedia":
+        return "Tokopedia"
+    if "paket e-commerce" in low or "电商件" in s:
+        return "Paket E-commerce 电商件"
+    return s
+
+
+def norm_str(v, default=""):
+    if v is None:
+        return default
+    s = " ".join(str(v).strip().split())
+    if not s or s.lower() in ("nan", "none", "null"):
+        return default
+    return s
+
+
+def norm_num(v):
+    if v is None or v == "":
+        return 0.0
+    if isinstance(v, (int, float)):
+        return float(v)
+    try:
+        return float(str(v).replace(",", "").strip())
+    except Exception:
+        return 0.0
+
+
+def norm_kat(v, default="Lainnya 其他"):
+    s = norm_str(v, default)
+    low = s.lower()
+    if "broken" in low or "破损" in s:
+        return "Broken 破损"
+    if "stuck" in low or "卡住" in s:
+        return "Stuck 卡住"
+    if "fake" in low or "虚假" in s:
+        return "Fake Scan 虚假扫描"
+    return s
+
+
+def feishu_json(url, method="GET", body=None, token=None):
+    headers = {"Content-Type": "application/json; charset=utf-8"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        obj = json.loads(resp.read().decode("utf-8"))
+    if obj.get("code") != 0:
+        raise RuntimeError(f"Feishu API error ({url}): {obj}")
+    return obj
+
+
+def get_feishu_tenant_token():
+    if not FEISHU_APP_ID or not FEISHU_APP_SECRET:
+        raise RuntimeError("FEISHU_APP_ID dan FEISHU_APP_SECRET belum diatur.")
+    res = feishu_json(
+        f"{FEISHU_DOMAIN}/open-apis/auth/v3/tenant_access_token/internal",
+        method="POST",
+        body={"app_id": FEISHU_APP_ID, "app_secret": FEISHU_APP_SECRET},
+    )
+    return res["tenant_access_token"]
+
+
+def iter_feishu_sheet_rows(tat, spreadsheet_token, sheet_id, max_col_letter="L", total_rows=None, batch_rows=5000):
+    # Baca per batch (misal 5.000 baris sekali request) agar aman & cepat untuk 100rb–500rb baris
+    start = 1
+    empty_streak = 0
+    limit = total_rows or 600000
+    while start <= limit:
+        end = min(start + batch_rows - 1, limit)
+        rng = urllib.parse.quote(f"{sheet_id}!A{start}:{max_col_letter}{end}", safe="!")
+        url = (
+            f"{FEISHU_DOMAIN}/open-apis/sheets/v2/spreadsheets/{spreadsheet_token}"
+            f"/values/{rng}?valueRenderOption=UnformattedValue&dateTimeRenderOption=FormattedString"
+        )
+        res = feishu_json(url, token=tat)
+        values = (res.get("data") or {}).get("valueRange", {}).get("values") or []
+        if not values:
+            break
+        has_non_empty = False
+        for row in values:
+            if row and any(c not in (None, "") for c in row):
+                has_non_empty = True
+                empty_streak = 0
+                yield row
+            else:
+                empty_streak += 1
+        if not has_non_empty and empty_streak >= batch_rows:
+            # Berhenti otomatis begitu melewati akhir data
+            break
+        if len(values) < batch_rows and start > 1:
+            break
+        start = end + 1
+
+
+def load_rows_from_feishu_sheet(spreadsheet_token):
+    tat = get_feishu_tenant_token()
+    meta = feishu_json(
+        f"{FEISHU_DOMAIN}/open-apis/sheets/v3/spreadsheets/{spreadsheet_token}/sheets/query",
+        token=tat,
+    )
+    sheets = (meta.get("data") or {}).get("sheets") or []
+    by_title = {s.get("title"): s for s in sheets}
+    print("[Feishu Sheets] Tab ditemukan:", [s.get("title") for s in sheets])
+
+    def read_tab(title, max_col):
+        info = by_title.get(title)
+        if not info:
+            raise RuntimeError(f"Tab '{title}' tidak ditemukan pada Feishu Sheets {spreadsheet_token}")
+        sid = info["sheet_id"]
+        rc = (info.get("grid_properties") or {}).get("row_count") or 500000
+        print(f"[Feishu Sheets] Membaca '{title}' (sheet_id={sid}, max_rows={rc:,}) ...")
+        return iter_feishu_sheet_rows(tat, spreadsheet_token, sid, max_col_letter=max_col, total_rows=rc)
+
+    return aggregate_four_tabs(
+        read_tab("Trend_Data", "F"),
+        read_tab("Efficiency_Data", "H"),
+        read_tab("Penalty_Data", "L"),
+        read_tab("Volume_Data", "F"),
+    )
+
+
+def load_rows_from_excel(xlsx_path):
+    import openpyxl
+
+    print(f"[Excel] Membaca {xlsx_path} ...")
+    wb = openpyxl.load_workbook(xlsx_path, read_only=True, data_only=True)
+    try:
+        return aggregate_four_tabs(
+            wb["Trend_Data"].iter_rows(values_only=True),
+            wb["Efficiency_Data"].iter_rows(values_only=True),
+            wb["Penalty_Data"].iter_rows(values_only=True),
+            wb["Volume_Data"].iter_rows(values_only=True),
+        )
+    finally:
+        wb.close()
+
+
+def aggregate_four_tabs(trend_iter, eff_iter, pen_iter, vol_iter):
+    dict_arr = []
+    dict_idx = {}
+
+    def get_id(val):
+        s = str(val)
+        if s not in dict_idx:
+            dict_idx[s] = len(dict_arr)
+            dict_arr.append(s)
+        return dict_idx[s]
+
+    # 1. Trend_Data
+    t_agg = defaultdict(float)
+    for i, row in enumerate(trend_iter):
+        if i == 0 or not row or row[0] is None:
+            continue
+        d = norm_date(row[0])
+        if not d:
+            continue
+        key = (d, norm_plat(row[1]), norm_str(row[2], "Unknown Area"), norm_kat(row[3], "Lainnya 其他"), norm_str(row[4], "Unknown"))
+        t_agg[key] += norm_num(row[5] if len(row) > 5 else 0)
+
+    # 2. Efficiency_Data
+    e_agg = defaultdict(lambda: [0.0, 0.0, 0.0])
+    for i, row in enumerate(eff_iter):
+        if i == 0 or not row or row[0] is None:
+            continue
+        d = norm_date(row[0])
+        if not d:
+            continue
+        key = (d, norm_plat(row[1], "Semua Platform"), norm_str(row[2], "Unknown Area"), norm_kat(row[3], "Umum 常规"), norm_str(row[4], "Unknown"))
+        arr = e_agg[key]
+        arr[0] += norm_num(row[5] if len(row) > 5 else 0)
+        arr[1] += norm_num(row[6] if len(row) > 6 else 0)
+        arr[2] += norm_num(row[7] if len(row) > 7 else 0)
+
+    # 3. Penalty_Data
+    p_agg = defaultdict(lambda: [0.0, 0.0])
+    for i, row in enumerate(pen_iter):
+        if i == 0 or not row or len(row) < 10 or row[1] is None:
+            continue
+        d = norm_date(row[1])
+        if not d:
+            continue
+        area = norm_str(row[4], "Unknown Area")
+        pj = norm_str(row[3], "Unknown")
+        l1 = norm_str(row[7], "Lainnya 其他")
+        plat = norm_plat(row[9], "Unknown Platform")
+        pemb = norm_num(row[10] if len(row) > 10 else 0)
+        nom = norm_num(row[11] if len(row) > 11 else 0)
+        arr = p_agg[(d, area, pj, l1, plat)]
+        arr[0] += pemb
+        arr[1] += nom
+
+    # 4. Volume_Data
+    v_agg = defaultdict(float)
+    for i, row in enumerate(vol_iter):
+        if i == 0 or not row or len(row) < 6 or row[2] is None:
+            continue
+        d = norm_date(row[2])
+        if not d:
+            continue
+        vol = norm_num(row[4])
+        if vol <= 0:
+            continue
+        area = norm_str(row[1], "Unknown Area")
+        plat = norm_plat(row[5], "Paket E-commerce 电商件")
+        v_agg[(d, area, plat)] += vol
+
+    t_list = [[d, get_id(pl), get_id(ar), get_id(ka), get_id(ou), round(c, 2) if c % 1 else int(c)]
+              for (d, pl, ar, ka, ou), c in sorted(t_agg.items())]
+    e_list = [[d, get_id(pl), get_id(ar), get_id(ka), get_id(ou),
+               int(round(a[0])), int(round(a[1])), int(round(a[2]))]
+              for (d, pl, ar, ka, ou), a in sorted(e_agg.items())]
+    p_list = [[d, get_id(ar), get_id(pj), get_id(l1), get_id(pl), round(a[0], 4), round(a[1], 2)]
+              for (d, ar, pj, l1, pl), a in sorted(p_agg.items())]
+    vol_list = [[d, get_id(ar), get_id(pl), round(v, 2) if v % 1 else int(v)]
+                for (d, ar, pl), v in sorted(v_agg.items())]
+
+    now_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    m_meta = {}
+    for d, *_ in t_list:
+        ym = d[:7]
+        if ym not in m_meta:
+            m_meta[ym] = {"isFinal": False, "rows": 0}
+        m_meta[ym]["rows"] += 1
+
+    print(f"[Agregasi] Trend={len(t_list):,} | Eff={len(e_list):,} | Penalty={len(p_list):,} | Volume={len(vol_list):,} | Dict={len(dict_arr):,}")
+    return {
+        "v": 5,
+        "exportedAt": now_iso,
+        "dict": dict_arr,
+        "t": t_list,
+        "e": e_list,
+        "p": p_list,
+        "vol": vol_list,
+        "m": m_meta,
+        "s": {"t": "Trend_Data", "e": "Efficiency_Data", "p": "Penalty_Data", "vol": "Volume_Data"},
+    }
+
+
+def sb_post(row_id, payload_obj, row_count, exported_at):
+    endpoint = f"{SUPABASE_URL}/rest/v1/{SUPABASE_TABLE}?on_conflict=id"
+    headers = {
+        "apikey": SUPABASE_KEY,
+        "Content-Type": "application/json",
+        "Prefer": "resolution=merge-duplicates,return=minimal",
+    }
+    if not SUPABASE_KEY.startswith("sb_"):
+        headers["Authorization"] = f"Bearer {SUPABASE_KEY}"
+    body = json.dumps([{
+        "id": row_id,
+        "payload": payload_obj,
+        "row_count": row_count,
+        "updated_at": exported_at,
+    }], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        if resp.status not in (200, 201, 204):
+            raise RuntimeError(f"HTTP {resp.status}")
+
+
+def upload_v5_chunked(snap):
+    exported_at = snap["exportedAt"]
+    chunks = []
+    for prefix, key in (("t", "t"), ("e", "e"), ("p", "p"), ("vol", "vol")):
+        arr = snap[key]
+        for idx, i in enumerate(range(0, len(arr), CHUNK_SIZE)):
+            part_id = f"{ROW_ID}__{prefix}_{idx}"
+            part_arr = arr[i:i + CHUNK_SIZE]
+            chunks.append((part_id, {"v": 4, key: part_arr}, len(part_arr)))
+
+    total = len(chunks) + 1
+    part_ids = []
+    for step, (pid, obj, cnt) in enumerate(chunks, 1):
+        print(f"[Supabase] Upload bagian {step}/{total}: {pid} ({cnt:,} grup) ...")
+        sb_post(pid, obj, cnt, exported_at)
+        part_ids.append(pid)
+
+    manifest = {
+        "v": 4,
+        "chunked": True,
+        "exportedAt": exported_at,
+        "dict": snap["dict"],
+        "partIds": part_ids,
+        "m": snap["m"],
+        "s": snap["s"],
+    }
+    total_rows = len(snap["t"]) + len(snap["e"]) + len(snap["p"]) + len(snap["vol"])
+    print(f"[Supabase] Upload manifest {ROW_ID} ({total_rows:,} total grup) ...")
+    sb_post(ROW_ID, manifest, total_rows, exported_at)
+    print(f"[SUKSES] Semua 4 tab berhasil disinkronkan ke Supabase pada {exported_at}!")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Sync 4-tab Feishu Sheets / Excel ke Supabase")
+    parser.add_argument("excel", nargs="?", help="Path file Excel 4 tab (.xlsx)")
+    parser.add_argument("--feishu-sheet", default="", help="Spreadsheet token Feishu Sheets (misal Oi4vsCckDhxQbDtrlCLlSBnHgjA)")
+    parser.add_argument("--export-json", default="", help="Simpan juga ke file JSON lokal (opsional)")
+    args = parser.parse_args()
+
+    if args.excel:
+        snap = load_rows_from_excel(args.excel)
+    else:
+        token = args.feishu_sheet or os.environ.get("FEISHU_SPREADSHEET_TOKEN") or DEFAULT_SPREADSHEET_TOKEN
+        snap = load_rows_from_feishu_sheet(token)
+
+    if args.export_json:
+        with open(args.export_json, "w", encoding="utf-8") as f:
+            json.dump(snap, f, ensure_ascii=False, separators=(",", ":"))
+        print(f"[JSON] Disimpan ke {args.export_json}")
+    upload_v5_chunked(snap)
+
+
+if __name__ == "__main__":
+    main()
