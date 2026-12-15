@@ -230,7 +230,7 @@ tr:hover td{background:#fafcfb}
         <div class="top-actions">
           <span class="update-chip" id="topLastUpdateChip" title="Waktu update data terakhir"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span id="topLastUpdateText">Last update: -</span></span>
           <button type="button" class="btn btn-sm btn-primary" id="btnSyncDatabase" onclick="syncFeishuDatabaseNow()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Sinkronisasi Database</button>
-          <button type="button" class="btn btn-sm" onclick="checkServerJsonUpdate(true)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Cek Update Server</button>
+          <button type="button" class="btn btn-sm" onclick="checkServerJsonUpdate(true, true)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Cek Update Server</button>
           <button type="button" class="btn btn-sm btn-soft" onclick="copyDashboardImage()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Salin Gambar</button>
         </div>
       </div>
@@ -1383,25 +1383,34 @@ async function syncFeishuDatabaseNow() {
 
     // Jika backend menjalankan GitHub Actions di background (mode async untuk sheet >100rb baris), polling Supabase sampai exportedAt lebih baru
     if (payload.mode === 'dispatched') {
-      if (bannerTxt) bannerTxt.textContent = 'Feishu Sheets sedang diproses ke Supabase (sekitar 20–60 detik)...';
+      if (bannerTxt) bannerTxt.textContent = 'Feishu Sheets sedang diproses ke Supabase (sekitar 3–6 menit untuk 500rb+ baris)...';
       const startMs = Date.now();
       let updated = false;
-      while (Date.now() - startMs < 180000) {
-        await new Promise(r => setTimeout(r, 4000));
-        const sbCheck = await fetchSupabaseSnapshot().catch(() => null);
-        if (sbCheck && sbCheck.updatedAt && sbCheck.updatedAt > prevUpdatedAt && !sbCheck.alreadyLatest) {
+      while (Date.now() - startMs < 480000) {
+        await new Promise(r => setTimeout(r, 6000));
+        const sbCheck = await fetchSupabaseSnapshot(true, false).catch(() => null);
+        const sbTs = (sbCheck && (sbCheck.updatedAt || sbCheck.raw?.exportedAt)) || '';
+        if (sbCheck && sbTs && (!prevUpdatedAt || sbTs > prevUpdatedAt) && !sbCheck.alreadyLatest) {
           updated = true;
           break;
         }
       }
-      if (!updated) {
-        await checkServerJsonUpdate(true);
+      if (updated) {
+        await checkServerJsonUpdate(true, true);
+        if (syncEl) syncEl.textContent = 'Sync Feishu OK';
+        showToast(`Sinkronisasi Feishu Sheets selesai! (${formatLastUpdateLabel(lastDataUpdatedAt)})`, 4500);
       } else {
-        await checkServerJsonUpdate(true);
+        // Jangan ubah Last update secara palsu jika workflow GitHub Actions belum selesai meng-upload ke Supabase!
+        await checkServerJsonUpdate(true, false);
+        if (lastDataUpdatedAt && lastDataUpdatedAt > prevUpdatedAt) {
+          if (syncEl) syncEl.textContent = 'Sync Feishu OK';
+          showToast(`Sinkronisasi Feishu Sheets selesai! (${formatLastUpdateLabel(lastDataUpdatedAt)})`, 4500);
+        } else {
+          if (syncEl) syncEl.textContent = 'Proses di GitHub...';
+          if (bannerTxt) bannerTxt.textContent = 'Sinkronisasi masih berjalan di GitHub Actions. Cek kembali dalam 2–3 menit atau klik Cek Update Server.';
+          showToast('Proses sinkronisasi masih berjalan di server GitHub (±4–6 menit). Klik "Cek Update Server" beberapa menit lagi.', 6000);
+        }
       }
-      const finalSyncIso = lastDataUpdatedAt && lastDataUpdatedAt > clickedAtIso ? lastDataUpdatedAt : new Date().toISOString();
-      updateLastUpdateDisplays(finalSyncIso);
-      showToast('Sinkronisasi Feishu Sheets selesai! Waktu update diperbarui.', 4000);
       return;
     }
 
@@ -1425,7 +1434,7 @@ async function syncFeishuDatabaseNow() {
   }
 }
 
-async function checkServerJsonUpdate(manual = false) {
+async function checkServerJsonUpdate(manual = false, forcePull = false) {
   const syncEl = document.getElementById('syncStatusText');
   const bannerTxt = document.getElementById('topStatusBannerText');
   if (manual && syncEl) syncEl.textContent = 'Mengecek server...';
@@ -1437,7 +1446,7 @@ async function checkServerJsonUpdate(manual = false) {
     if (isSupabaseConfigured(await loadExternalSupabaseConfigFile())) {
       if (bannerTxt && !globalData.length) bannerTxt.textContent = 'Menarik snapshot database dari Supabase...';
     }
-    const sbRes = await fetchSupabaseSnapshot();
+    const sbRes = await fetchSupabaseSnapshot(false, forcePull);
     if (sbRes && sbRes.alreadyLatest && !manual) {
       if (sbRes.updatedAt) updateLastUpdateDisplays(sbRes.updatedAt);
       if (syncEl) syncEl.textContent = 'Supabase Terbaru';
@@ -1758,7 +1767,7 @@ async function pushSnapshotToSupabase(silent = false) {
   }
 }
 
-async function fetchSupabaseSnapshot() {
+async function fetchSupabaseSnapshot(metadataOnly = false, forceDownload = false) {
   const cfg = await loadExternalSupabaseConfigFile();
   if (!isSupabaseConfigured(cfg)) return null;
   const endpoint = `${cfg.url}/rest/v1/${encodeURIComponent(cfg.table)}?select=payload,updated_at,row_count&id=eq.${encodeURIComponent(cfg.rowId)}&limit=1`;
@@ -1770,9 +1779,14 @@ async function fetchSupabaseSnapshot() {
   const exportedAt = raw.exportedAt || rows[0].updated_at || '';
 
   // Cek timestamp dulu sebelum mengunduh seluruh chunk agar HP / user lain tidak berat saat data sudah terbaru
-  const localTs = lastDataUpdatedAt || (await loadStateFromIDB())?.exportedAt || '';
-  if (localTs && exportedAt && exportedAt <= localTs && globalData.length > 0) {
+  // Gunakan lastDataUpdatedAt || IDB; kalau forceDownload=true (klik Cek Update Server manual), tetap cek ulang data Supabase
+  const idbTs = (await loadStateFromIDB())?.exportedAt || '';
+  const localTs = lastDataUpdatedAt || idbTs || '';
+  if (!forceDownload && localTs && exportedAt && exportedAt <= localTs && globalData.length > 0) {
     return { alreadyLatest: true, updatedAt: exportedAt };
+  }
+  if (metadataOnly) {
+    return { alreadyLatest: false, updatedAt: exportedAt, raw };
   }
 
   // Support v4 chunked manifest (large datasets 500k+ groups)
