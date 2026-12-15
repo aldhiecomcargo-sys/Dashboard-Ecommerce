@@ -37,8 +37,35 @@ FEISHU_APP_SECRET = os.environ.get("FEISHU_APP_SECRET", "")
 DEFAULT_SPREADSHEET_TOKEN = "Oi4vsCckDhxQbDtrlCLlSBnHgjA"
 
 
+def _unwrap_cell(v):
+    """Ubah nilai sel kompleks dari Feishu API (list/dict rich-text/link/mention) menjadi teks/angka datar."""
+    if isinstance(v, list):
+        parts = [_unwrap_cell(x) for x in v]
+        return " ".join(str(p).strip() for p in parts if p not in (None, "")).strip()
+    if isinstance(v, dict):
+        t = str(v.get("type") or "").strip()
+        # Jika Feishu mengembalikan placeholder #UNSUPPORT VALUE saat UnformattedValue, tandai sentinel
+        if t.upper() in ("#UNSUPPORT VALUE", "UNSUPPORT VALUE"):
+            return "__FEISHU_UNSUPPORT__"
+        for k in ("text", "name", "value", "label", "link"):
+            if v.get(k) not in (None, ""):
+                return _unwrap_cell(v[k])
+        return ""
+    return v
+
+
+def _is_unsupport_cell(v):
+    if isinstance(v, dict):
+        t = str(v.get("type") or "").upper()
+        if "UNSUPPORT" in t:
+            return True
+    s = str(v or "")
+    return "#UNSUPPORT VALUE" in s or "__FEISHU_UNSUPPORT__" in s
+
+
 def norm_date(v):
-    if v is None or v == "":
+    v = _unwrap_cell(v)
+    if v is None or v == "" or _is_unsupport_cell(v):
         return ""
     if isinstance(v, (dt.datetime, dt.date)):
         return v.strftime("%Y-%m-%d")
@@ -64,7 +91,8 @@ def norm_date(v):
 
 
 def norm_plat(v, default="Unknown Platform"):
-    if v is None:
+    v = _unwrap_cell(v)
+    if v is None or _is_unsupport_cell(v):
         return default
     s = str(v).strip()
     if not s or s.lower() in ("nan", "none", "null"):
@@ -86,16 +114,18 @@ def norm_plat(v, default="Unknown Platform"):
 
 
 def norm_str(v, default=""):
-    if v is None:
+    v = _unwrap_cell(v)
+    if v is None or _is_unsupport_cell(v):
         return default
     s = " ".join(str(v).strip().split())
-    if not s or s.lower() in ("nan", "none", "null"):
+    if not s or s.lower() in ("nan", "none", "null", "#n/a", "#ref!", "#value!", "#name?"):
         return default
     return s
 
 
 def norm_num(v):
-    if v is None or v == "":
+    v = _unwrap_cell(v)
+    if v is None or v == "" or _is_unsupport_cell(v):
         return 0.0
     if isinstance(v, (int, float)):
         return float(v)
@@ -157,6 +187,38 @@ def iter_feishu_sheet_rows(tat, spreadsheet_token, sheet_id, max_col_letter="L",
         values = (res.get("data") or {}).get("valueRange", {}).get("values") or []
         if not values:
             break
+
+        # Jika ada sel yang dikembalikan sebagai {'type': '#UNSUPPORT VALUE'} oleh mode UnformattedValue
+        # (misalnya rumus / cross-sheet / dropdown / smart chip), baca ulang batch ini dengan FormattedValue & ToString
+        has_unsupport = any(
+            _is_unsupport_cell(cell)
+            for row in values
+            if row
+            for cell in row
+        )
+        if has_unsupport:
+            for alt_opt in ("FormattedValue", "ToString"):
+                alt_url = (
+                    f"{FEISHU_DOMAIN}/open-apis/sheets/v2/spreadsheets/{spreadsheet_token}"
+                    f"/values/{rng}?valueRenderOption={alt_opt}&dateTimeRenderOption=FormattedString"
+                )
+                try:
+                    alt_res = feishu_json(alt_url, token=tat)
+                    alt_vals = (alt_res.get("data") or {}).get("valueRange", {}).get("values") or []
+                    for r_idx, row in enumerate(values):
+                        if not row or r_idx >= len(alt_vals) or not alt_vals[r_idx]:
+                            continue
+                        for c_idx, cell in enumerate(row):
+                            if _is_unsupport_cell(cell) and c_idx < len(alt_vals[r_idx]):
+                                alt_cell = alt_vals[r_idx][c_idx]
+                                if alt_cell not in (None, "") and not _is_unsupport_cell(alt_cell):
+                                    row[c_idx] = alt_cell
+                    still_unsupport = any(_is_unsupport_cell(c) for r in values if r for c in r)
+                    if not still_unsupport:
+                        break
+                except Exception as ex:
+                    print(f"[Feishu Sheets] Peringatan fallback {alt_opt} A{start}:{max_col_letter}{end}: {ex}")
+
         has_non_empty = False
         for row in values:
             if row and any(c not in (None, "") for c in row):
@@ -306,7 +368,7 @@ def aggregate_tabs(
             t_key = (d, norm_plat(row[1]), area, norm_kat(row[3], "Lainnya 其他"), outlet)
             t_agg[t_key] += cnt
 
-            e_key = (d, norm_plat(row[1], "Semua Platform"), area, norm_kat(row[3], "Umum 常规"), outlet)
+            e_key = (d, norm_plat(row[1], "Semua Platform"), area, norm_kat(row[3], "Lainnya 其他"), outlet)
             arr = e_agg[e_key]
             arr[0] += cnt
             arr[1] += ef
@@ -329,7 +391,7 @@ def aggregate_tabs(
             d = norm_date(row[0])
             if not d:
                 continue
-            key = (d, norm_plat(row[1], "Semua Platform"), norm_str(row[2], "Unknown Area"), norm_kat(row[3], "Umum 常规"), norm_str(row[4], "Unknown"))
+            key = (d, norm_plat(row[1], "Semua Platform"), norm_str(row[2], "Unknown Area"), norm_kat(row[3], "Lainnya 其他"), norm_str(row[4], "Unknown"))
             arr = e_agg[key]
             arr[0] += norm_num(row[5] if len(row) > 5 else 0)
             arr[1] += norm_num(row[6] if len(row) > 6 else 0)
