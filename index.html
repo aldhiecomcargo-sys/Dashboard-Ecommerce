@@ -254,22 +254,21 @@ tr:hover td{background:#fafcfb}
             <span class="dd-btn-main"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dd-txt" id="DateLabel">Semua Tanggal / 所有日期</span></span>
             <span>▾</span>
           </button>
-          <div class="dd-menu" id="dropdownDateList" style="min-width:300px">
-            <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">Pilih Cepat:</div>
-            <button type="button" class="preset-btn" onclick="selectDatePreset('all')">Semua Tanggal / 所有日期</button>
-            <button type="button" class="preset-btn" onclick="selectDatePreset('latest_month')">Bulan Terbaru Penuh</button>
-            <button type="button" class="preset-btn" onclick="selectDatePreset('latest_1_10')">Tanggal 1–10 (Bulan Terbaru)</button>
-            <button type="button" class="preset-btn" onclick="selectDatePreset('last_7_days')">7 Hari Terakhir</button>
-            <button type="button" class="preset-btn" onclick="selectDatePreset('last_14_days')">14 Hari Terakhir</button>
-            <button type="button" class="preset-btn" onclick="selectDatePreset('last_30_days')">30 Hari Terakhir</button>
-            <div id="availableMonthsContainer" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line-soft)"></div>
+          <div class="dd-menu" id="dropdownDateList" style="min-width:290px">
+            <button type="button" class="preset-btn" onclick="selectDatePreset('all')" style="font-weight:700">Semua Tanggal / 所有日期</button>
             <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line-soft)">
-              <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">Rentang Custom:</div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
-                <input type="date" id="startDate" class="dd-search" style="margin:0">
-                <input type="date" id="endDate" class="dd-search" style="margin:0">
+              <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">Filter Rentang Tanggal:</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+                <div>
+                  <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px">Tanggal Awal</div>
+                  <input type="date" id="startDate" class="dd-search" style="margin:0">
+                </div>
+                <div>
+                  <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px">Tanggal Akhir</div>
+                  <input type="date" id="endDate" class="dd-search" style="margin:0">
+                </div>
               </div>
-              <button type="button" class="btn btn-primary btn-sm" style="width:100%" onclick="applyCustomDateRange()">Terapkan Rentang</button>
+              <button type="button" class="btn btn-primary btn-sm" style="width:100%" onclick="applyCustomDateRange()">Terapkan Tanggal</button>
             </div>
           </div>
         </div>
@@ -312,7 +311,7 @@ tr:hover td{background:#fafcfb}
             <span class="dd-btn-main"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg><span class="dd-txt" id="CategoryLabel">Semua Kategori / 所有投诉类型</span></span>
             <span>▾</span>
           </button>
-          <div class="dd-menu" id="dropdownCategoryList">
+          <div class="dd-menu" id="dropdownCategoryList" style="min-width:280px">
             <input type="text" class="dd-search" id="searchCategory" placeholder="Cari kategori..." oninput="filterCheckboxList('Category')">
             <div class="dd-actions">
               <button type="button" class="btn btn-sm" style="flex:1" onclick="selectAll('Category', true)">Pilih Semua</button>
@@ -336,22 +335,21 @@ tr:hover td{background:#fafcfb}
               <span class="dd-btn-main"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dd-txt" id="PenDateLabel">Semua Tanggal / 所有日期</span></span>
               <span>▾</span>
             </button>
-            <div class="dd-menu" id="dropdownPenDateList" style="min-width:300px">
-              <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">Pilih Cepat:</div>
-              <button type="button" class="preset-btn" onclick="selectPenDatePreset('all')">Semua Tanggal / 所有日期</button>
-              <button type="button" class="preset-btn" onclick="selectPenDatePreset('latest_month')">Bulan Terbaru Penuh</button>
-              <button type="button" class="preset-btn" onclick="selectPenDatePreset('latest_1_10')">Tanggal 1–10 (Bulan Terbaru)</button>
-              <button type="button" class="preset-btn" onclick="selectPenDatePreset('last_7_days')">7 Hari Terakhir</button>
-              <button type="button" class="preset-btn" onclick="selectPenDatePreset('last_14_days')">14 Hari Terakhir</button>
-              <button type="button" class="preset-btn" onclick="selectPenDatePreset('last_30_days')">30 Hari Terakhir</button>
-              <div id="availablePenMonthsContainer" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line-soft)"></div>
+            <div class="dd-menu" id="dropdownPenDateList" style="min-width:290px">
+              <button type="button" class="preset-btn" onclick="selectPenDatePreset('all')" style="font-weight:700">Semua Tanggal / 所有日期</button>
               <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line-soft)">
-                <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">Rentang Custom:</div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
-                  <input type="date" id="penStartDate" class="dd-search" style="margin:0">
-                  <input type="date" id="penEndDate" class="dd-search" style="margin:0">
+                <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">Filter Rentang Tanggal:</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+                  <div>
+                    <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px">Tanggal Awal</div>
+                    <input type="date" id="penStartDate" class="dd-search" style="margin:0">
+                  </div>
+                  <div>
+                    <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px">Tanggal Akhir</div>
+                    <input type="date" id="penEndDate" class="dd-search" style="margin:0">
+                  </div>
                 </div>
-                <button type="button" class="btn btn-primary btn-sm" style="width:100%" onclick="applyPenCustomDateRange()">Terapkan Rentang</button>
+                <button type="button" class="btn btn-primary btn-sm" style="width:100%" onclick="applyPenCustomDateRange()">Terapkan Tanggal</button>
               </div>
             </div>
           </div>
@@ -994,8 +992,7 @@ function normalizeKategoriName(rawKat, fallback = 'Lainnya 其他') {
   if (lower === 'pick up' || lower === 'pickup' || lower === 'pick-up') return 'Pick up 揽收';
   if (lower === 'lost' || lower === 'hilang') return 'Lost 丢失';
   if (lower === 'return but delivered' || lower === 'retur tapi terkirim') return 'Return But Delivered 退回但已派送';
-  if (lower === 'lainnya' || lower === 'other' || lower === 'others') return 'Lainnya 其他';
-  if (lower === 'umum' || lower === 'general') return 'Umum 常规';
+  if (lower === 'lainnya' || lower === 'other' || lower === 'others' || lower === 'umum' || lower === 'general') return 'Lainnya 其他';
   return s;
 }
 
@@ -1023,7 +1020,7 @@ function classifyMainKategori(kat) {
 function normalizeStoredRowsCategories(rows, isEff = false) {
   if (!Array.isArray(rows)) return false;
   let changed = false;
-  const fallback = isEff ? 'Umum 常规' : 'Lainnya 其他';
+  const fallback = 'Lainnya 其他';
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (!r) continue;
@@ -1265,7 +1262,7 @@ function unpackSnapshotJson(raw) {
       const cnt = Number(a[5]) || 0, yes = Number(a[6]) || 0, no = Number(a[7]) || 0;
       return {
         Tanggal: a[0], Platform: normalizePlatformName(d[a[1]], 'Semua Platform'), Area: d[a[2]] || 'Unknown Area',
-        Kategori: normalizeKategoriName(d[a[3]], 'Umum 常规'), OutletGW: d[a[4]] || 'Unknown',
+        Kategori: normalizeKategoriName(d[a[3]], 'Lainnya 其他'), OutletGW: d[a[4]] || 'Unknown',
         Count: cnt, YesCount: yes, NoCount: no,
         EfisiensiStatus: yes > 0 && no === 0 ? 'Yes' : (no > 0 && yes === 0 ? 'No' : 'Mixed')
       };
@@ -1938,7 +1935,8 @@ function populateDropdowns() {
     if (!r) return;
     pSet.add(normalizePlatformName(r.Platform, 'Unknown Platform'));
     aSet.add(cleanBlankText(r.Area) || 'Unknown Area');
-    cSet.add(normalizeKategoriName(r.Kategori, 'Lainnya 其他'));
+    const kat = normalizeKategoriName(r.Kategori, 'Lainnya 其他');
+    if (kat && kat !== 'Umum 常规') cSet.add(kat);
   });
   fillCheckboxContainer('Platform', Array.from(pSet).sort());
   fillCheckboxContainer('Area', Array.from(aSet).sort());
@@ -2000,10 +1998,20 @@ function selectDatePreset(preset) {
   }
 }
 
+function onSimpleDateInputChange() {
+  const sEl = document.getElementById('startDate');
+  const eEl = document.getElementById('endDate');
+  let s = sEl.value, e = eEl.value;
+  if (s && e && s > e) { const tmp = s; s = e; e = tmp; sEl.value = s; eEl.value = e; }
+  const lbl = (!s && !e) ? 'Semua Tanggal / 所有日期' : (s && e ? `${s} s/d ${e}` : (s ? `Mulai ${s}` : `s/d ${e}`));
+  const lblEl = document.getElementById('DateLabel');
+  if (lblEl) lblEl.textContent = lbl;
+  applyFilters();
+}
+
 function applyCustomDateRange() {
-  const s = document.getElementById('startDate').value, e = document.getElementById('endDate').value;
-  if (!s && !e) return setDateRangeAndClose('', '', 'Semua Tanggal / 所有日期');
-  setDateRangeAndClose(s, e, s && e ? `${s} s/d ${e}` : (s ? `Mulai ${s}` : `s/d ${e}`));
+  onSimpleDateInputChange();
+  document.getElementById('dropdownDateList')?.classList.remove('show');
 }
 
 function filterCheckboxList(type) {
@@ -2045,7 +2053,7 @@ function filterRows(rows, sDate, eDate, pSet, aSet, cSet, isEff) {
     if (eDate && r.Tanggal > eDate) continue;
     if (pSet && !pSet.has(normalizePlatformName(r.Platform, isEff ? 'Semua Platform' : 'Unknown Platform'))) continue;
     if (aSet && !aSet.has(cleanBlankText(r.Area) || 'Unknown Area')) continue;
-    if (cSet && !cSet.has(normalizeKategoriName(r.Kategori, isEff ? 'Umum 常规' : 'Lainnya 其他'))) continue;
+    if (cSet && !cSet.has(normalizeKategoriName(r.Kategori, 'Lainnya 其他'))) continue;
     out.push(r);
   }
   return out;
@@ -2214,10 +2222,20 @@ function selectPenDatePreset(preset) {
   }
 }
 
+function onSimplePenDateInputChange() {
+  const sEl = document.getElementById('penStartDate');
+  const eEl = document.getElementById('penEndDate');
+  let s = sEl.value, e = eEl.value;
+  if (s && e && s > e) { const tmp = s; s = e; e = tmp; sEl.value = s; eEl.value = e; }
+  const lbl = (!s && !e) ? 'Semua Tanggal / 所有日期' : (s && e ? `${s} s/d ${e}` : (s ? `Mulai ${s}` : `s/d ${e}`));
+  const lblEl = document.getElementById('PenDateLabel');
+  if (lblEl) lblEl.textContent = lbl;
+  applyPenaltyFilters();
+}
+
 function applyPenCustomDateRange() {
-  const s = document.getElementById('penStartDate').value, e = document.getElementById('penEndDate').value;
-  if (!s && !e) return setPenDateRangeAndClose('', '', 'Semua Tanggal / 所有日期');
-  setPenDateRangeAndClose(s, e, s && e ? `${s} s/d ${e}` : (s ? `Mulai ${s}` : `s/d ${e}`));
+  onSimplePenDateInputChange();
+  document.getElementById('dropdownPenDateList')?.classList.remove('show');
 }
 
 function resetPenaltyFilters() {
@@ -3401,7 +3419,7 @@ async function parseMatrixChunked(matrix, fileName, modeHint, pBase, pSpan) {
 
       const area = (idxArea >= 0 ? cleanBlankText(row[idxArea]) : '') || 'Unknown Area';
       const plat = (idxPlat >= 0 ? cleanBlankText(row[idxPlat]) : '') || (isEff ? 'Semua Platform' : 'Unknown Platform');
-      const kat = normalizeKategoriName(idxKat >= 0 ? cleanBlankText(row[idxKat]) : '', isEff ? 'Umum 常规' : 'Lainnya 其他');
+      const kat = normalizeKategoriName(idxKat >= 0 ? cleanBlankText(row[idxKat]) : '', 'Lainnya 其他');
       let outGW = 'Unknown';
       if (idxOut >= 0) {
         const co = cleanBlankText(row[idxOut]);
@@ -3500,7 +3518,7 @@ async function parseCsvStreaming(file, pBase, pSpan) {
     if (!fDate) return;
     const area = (idxArea >= 0 ? cleanBlankText(row[idxArea]) : '') || 'Unknown Area';
     const plat = (idxPlat >= 0 ? cleanBlankText(row[idxPlat]) : '') || (isEff ? 'Semua Platform' : 'Unknown Platform');
-    const kat = normalizeKategoriName(idxKat >= 0 ? cleanBlankText(row[idxKat]) : '', isEff ? 'Umum 常规' : 'Lainnya 其他');
+    const kat = normalizeKategoriName(idxKat >= 0 ? cleanBlankText(row[idxKat]) : '', 'Lainnya 其他');
     let outGW = 'Unknown';
     if (idxOut >= 0) {
       const co = cleanBlankText(row[idxOut]);
