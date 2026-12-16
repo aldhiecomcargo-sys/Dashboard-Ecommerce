@@ -750,7 +750,7 @@ tr:hover td{background:#fafcfb}
           </div>
           <div class="card">
             <div class="kpi-label"><span>Total Nominal Denda</span></div>
-            <div class="kpi-val" style="color:var(--rose);font-size:19px;margin-top:8px" id="prKpiNominal">Rp 0</div>
+            <div class="kpi-val" style="color:var(--ink);font-size:19px;margin-top:8px" id="prKpiNominal">Rp 0</div>
             <div class="kpi-sub" id="prKpiNominalPerTicket">Rp 0 / paket ditangani</div>
           </div>
           <div class="card">
@@ -758,9 +758,9 @@ tr:hover td{background:#fafcfb}
             <div class="kpi-val" style="color:var(--brand)" id="prKpiVolume">0</div>
             <div class="kpi-sub">dari Volume_Data (Tab 4)</div>
           </div>
-          <div class="card">
-            <div class="kpi-label"><span>Area Denda Tertinggi</span><span class="badge badge-bad">Top #1</span></div>
-            <div class="kpi-val" id="prKpiTopArea" style="font-size:18px;margin-top:8px">-</div>
+          <div class="card" style="border-color:#fecaca;background:linear-gradient(135deg,#fef2f2 0%,#ffffff 100%)">
+            <div class="kpi-label"><span>Area Denda Tertinggi</span><span class="badge badge-bad">⚠️ Warning Tertinggi</span></div>
+            <div class="kpi-val" id="prKpiTopArea" style="color:var(--rose);font-size:18px;margin-top:8px">-</div>
             <div class="kpi-sub" id="prKpiTopAreaSub">Rp 0 • 0.00 / 10k</div>
           </div>
         </div>
@@ -2591,8 +2591,20 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
   }
 
   const W = Math.max(360, Math.round(el.clientWidth || 720));
-  const H = opts.height || 276;
-  const pad = { t: 30, r: 34, b: 46, l: 54 };
+  const isBar = opts.kind === 'bar';
+  const n = labels.length;
+  const dispLabels = labels.map(l => {
+    const s = String(l ?? '');
+    return s.length > 16 ? s.slice(0, 15) + '…' : s;
+  });
+  const basePadL = 56, basePadR = 30;
+  const estPw = Math.max(120, W - basePadL - basePadR);
+  const barStepEst = isBar && n > 0 ? estPw / n : estPw;
+  const maxBarLblPx = dispLabels.reduce((m, s) => Math.max(m, s.length * 6.0), 30);
+  const rotateBarLabels = isBar && n > 1 && (maxBarLblPx + 10 > barStepEst);
+
+  const H = (opts.height || 276) + (rotateBarLabels ? 18 : 0);
+  const pad = { t: 34, r: basePadR, b: rotateBarLabels ? 64 : 46, l: basePadL };
   const pw = Math.max(120, W - pad.l - pad.r);
   const ph = Math.max(100, H - pad.t - pad.b);
 
@@ -2612,14 +2624,16 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
   const { minY, maxY, ticks } = calcNiceAxisBounds(rawMin, rawMax, opts);
   const spanY = Math.max(1e-6, maxY - minY);
   const yPos = (v) => pad.t + ph - ((v - minY) / spanY) * ph;
-  const n = labels.length;
-  const stepX = n > 1 ? pw / (opts.kind === 'bar' ? n : n - 1) : pw;
+  const lineInset = (!isBar && n > 1) ? Math.min(26, Math.max(14, pw * 0.04)) : 0;
+  const plotW = Math.max(80, pw - lineInset * 2);
+  const stepX = isBar ? (pw / Math.max(1, n)) : (n > 1 ? plotW / (n - 1) : plotW);
+  const xPosLine = (i) => (n === 1 ? pad.l + pw / 2 : pad.l + lineInset + stepX * i);
   const safeUid = containerId.replace(/[^a-zA-Z0-9_-]/g, '_');
 
   let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" style="height:${H}px">`;
   svg += `<defs>`;
   seriesList.forEach((s, si) => {
-    svg += `<linearGradient id="areaGrad_${safeUid}_${si}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.color}" stop-opacity="0.24"/><stop offset="100%" stop-color="${s.color}" stop-opacity="0.01"/></linearGradient>`;
+    svg += `<linearGradient id="areaGrad_${safeUid}_${si}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.color}" stop-opacity="0.22"/><stop offset="100%" stop-color="${s.color}" stop-opacity="0.01"/></linearGradient>`;
     svg += `<linearGradient id="barGrad_${safeUid}_${si}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.color}" stop-opacity="0.96"/><stop offset="100%" stop-color="${s.color}" stop-opacity="0.78"/></linearGradient>`;
   });
   svg += `</defs>`;
@@ -2658,38 +2672,45 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
     svg += `<text x="${(W - pad.r - badgeW / 2).toFixed(1)}" y="${(ty - 8.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">${tLabel}</text>`;
   }
 
-  // Smart X-axis label selection (guaranteed zero overlap)
-  const dispLabels = labels.map(l => {
-    const s = String(l ?? '');
-    return s.length > 15 ? s.slice(0, 14) + '…' : s;
-  });
-  const maxCharLen = dispLabels.reduce((m, s) => Math.max(m, s.length), 4);
-  const estLabelW = Math.max(48, maxCharLen * 6.3 + 14);
-  const maxLabels = Math.max(2, Math.floor(pw / estLabelW));
-
-  const xLabelIndices = [];
-  if (n <= maxLabels) {
-    for (let i = 0; i < n; i++) xLabelIndices.push(i);
-  } else {
-    const count = Math.min(n, maxLabels);
-    for (let k = 0; k < count; k++) {
-      const idx = Math.round((k * (n - 1)) / (count - 1));
-      if (!xLabelIndices.includes(idx)) xLabelIndices.push(idx);
+  // X-axis labels: Bar charts ALWAYS show every category label; Line charts thin cleanly with zero overlap
+  if (isBar) {
+    for (let i = 0; i < n; i++) {
+      const cx = pad.l + stepX * i + stepX / 2;
+      svg += `<line x1="${cx.toFixed(1)}" y1="${pad.t+ph}" x2="${cx.toFixed(1)}" y2="${pad.t+ph+4}" stroke="#cbd5e1"/>`;
+      if (rotateBarLabels) {
+        const ly = pad.t + ph + 14;
+        svg += `<text x="${cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="end" transform="rotate(-28 ${cx.toFixed(1)} ${ly.toFixed(1)})" font-size="10" font-weight="600" fill="#475569">${escapeHtml(dispLabels[i])}</text>`;
+      } else {
+        svg += `<text x="${cx.toFixed(1)}" y="${H-16}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">${escapeHtml(dispLabels[i])}</text>`;
+      }
     }
+  } else {
+    const maxCharLen = dispLabels.reduce((m, s) => Math.max(m, s.length), 4);
+    const estLabelW = Math.max(48, maxCharLen * 6.3 + 14);
+    const maxLabels = Math.max(2, Math.floor(plotW / estLabelW));
+
+    const xLabelIndices = [];
+    if (n <= maxLabels) {
+      for (let i = 0; i < n; i++) xLabelIndices.push(i);
+    } else {
+      const count = Math.min(n, maxLabels);
+      for (let k = 0; k < count; k++) {
+        const idx = Math.round((k * (n - 1)) / (count - 1));
+        if (!xLabelIndices.includes(idx)) xLabelIndices.push(idx);
+      }
+    }
+
+    xLabelIndices.forEach(i => {
+      const cx = xPosLine(i);
+      const anchor = (n > 1 && i === n - 1 && cx + estLabelW / 2 > W - 6) ? 'end'
+        : (n > 1 && i === 0 && cx - estLabelW / 2 < 6) ? 'start'
+        : 'middle';
+      svg += `<line x1="${cx.toFixed(1)}" y1="${pad.t+ph}" x2="${cx.toFixed(1)}" y2="${pad.t+ph+4}" stroke="#cbd5e1"/>`;
+      svg += `<text x="${cx.toFixed(1)}" y="${H-16}" text-anchor="${anchor}" font-size="10.5" font-weight="500" fill="#64748b">${escapeHtml(dispLabels[i])}</text>`;
+    });
   }
 
-  xLabelIndices.forEach(i => {
-    const cx = opts.kind === 'bar'
-      ? pad.l + stepX * i + stepX / 2
-      : (n === 1 ? pad.l + pw / 2 : pad.l + stepX * i);
-    const anchor = (opts.kind !== 'bar' && n > 1 && i === n - 1 && cx + estLabelW / 2 > W - 6) ? 'end'
-      : (opts.kind !== 'bar' && n > 1 && i === 0 && cx - estLabelW / 2 < 6) ? 'start'
-      : 'middle';
-    svg += `<line x1="${cx.toFixed(1)}" y1="${pad.t+ph}" x2="${cx.toFixed(1)}" y2="${pad.t+ph+4}" stroke="#cbd5e1"/>`;
-    svg += `<text x="${cx.toFixed(1)}" y="${H-16}" text-anchor="${anchor}" font-size="10.5" font-weight="500" fill="#64748b">${escapeHtml(dispLabels[i])}</text>`;
-  });
-
-  if (opts.kind === 'bar') {
+  if (isBar) {
     const sCount = seriesList.length;
     const groupW = Math.min(sCount === 1 ? 56 : 74, stepX * 0.66);
     const gap = sCount > 1 ? 4 : 0;
@@ -2708,7 +2729,7 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
         svg += `<path d="${dBar}" class="chart-bar" fill="url(#barGrad_${safeUid}_${si})" style="cursor:pointer" onmousemove="showChartTip(event,'${tip.replace(/'/g,"\\'")}')" onmouseleave="hideChartTip()"/>`;
         if (val > 0 && barW >= 22 && n <= 12) {
           const shortVal = opts.isPct ? `${val.toFixed(1)}%` : (opts.isDecimal ? val.toFixed(2) : (val >= 1000 ? (val/1000).toFixed(1)+'k' : Math.round(val)));
-          svg += `<text x="${(bx+barW/2).toFixed(1)}" y="${(by-6).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">${shortVal}</text>`;
+          svg += `<text x="${(bx+barW/2).toFixed(1)}" y="${Math.max(12, by-7).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b" style="paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round">${shortVal}</text>`;
         }
       });
     });
@@ -2716,8 +2737,7 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
     seriesList.forEach((s, si) => {
       const pts = s.data.map((v, i) => {
         const val = Number(v) || 0;
-        const x = n === 1 ? pad.l + pw / 2 : pad.l + stepX * i;
-        return [x, yPos(val), val, i];
+        return [xPosLine(i), yPos(val), val, i];
       });
       if (pts.length > 1) {
         const dPath = pts.map((p, idx) => `${idx===0?'M':'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
@@ -2725,13 +2745,13 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
         svg += `<path d="${areaPath}" fill="url(#areaGrad_${safeUid}_${si})"/>`;
         svg += `<path d="${dPath}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
       }
-      const dotR = n <= 16 ? 4.2 : (n <= 32 ? 3.2 : 2.5);
+      const dotR = n <= 16 ? 4.4 : (n <= 32 ? 3.2 : 2.5);
       const showPointLabels = (n <= 14 && seriesList.length === 1);
       pts.forEach(([x, y, v, i]) => {
         const valText = opts.isPct ? `${v.toFixed(2)}%` : (opts.isDecimal ? v.toFixed(2) : v.toLocaleString());
         const tip = `<strong>${escapeHtml(labels[i])}</strong><br>${escapeHtml(s.name)}: ${valText}`;
         if (n <= 32) {
-          svg += `<circle class="chart-pt-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR}" fill="#fff" stroke="${s.color}" stroke-width="2" style="pointer-events:none"/>`;
+          svg += `<circle class="chart-pt-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR}" fill="#fff" stroke="${s.color}" stroke-width="2.2" style="pointer-events:none"/>`;
         } else {
           svg += `<circle class="chart-pt-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR}" fill="${s.color}" stroke="#fff" stroke-width="1.2" style="pointer-events:none"/>`;
         }
@@ -2739,7 +2759,10 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
         svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="transparent" style="cursor:pointer" onmousemove="showChartTip(event,'${tip.replace(/'/g,"\\'")}')" onmouseleave="hideChartTip()"/>`;
         if (showPointLabels) {
           const shortVal = opts.isPct ? `${v.toFixed(1)}%` : (opts.isDecimal ? v.toFixed(2) : (v>=1000?(v/1000).toFixed(1)+'k':Math.round(v)));
-          svg += `<text x="${x.toFixed(1)}" y="${(y-9).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">${shortVal}</text>`;
+          const lblAnchor = (n > 1 && i === 0) ? 'start' : ((n > 1 && i === n - 1) ? 'end' : 'middle');
+          const lblX = (n > 1 && i === 0) ? (x - 4) : ((n > 1 && i === n - 1) ? (x + 4) : x);
+          const lblY = Math.max(13, y - 10);
+          svg += `<text x="${lblX.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="${lblAnchor}" font-size="10.5" font-weight="700" fill="#1e293b" style="paint-order:stroke;stroke:#ffffff;stroke-width:3.5px;stroke-linejoin:round">${shortVal}</text>`;
         }
       });
     });
@@ -3492,11 +3515,12 @@ function renderPenaltyRateTrendChart(data, sDate, eDate, pSet, aSet) {
   const validKeys = keys.filter(k => (volAgg.get(k) || 0) > 0);
   const labels = validKeys.map(k => currentPrTrendMode === 'weekly' ? k.replace(/^\d{4}-/, '') : k);
   const rates = validKeys.map(k => ((penAgg.get(k) || 0) / volAgg.get(k)) * 10000);
-  renderSvgLineOrBar('prTrendChartBox', labels, [{ name: 'Denda / 10.000 AWB', color: '#dc2626', data: rates }], { kind: 'line', isDecimal: true });
+  renderSvgLineOrBar('prTrendChartBox', labels, [{ name: 'Denda / 10.000 AWB', color: '#0f766e', data: rates }], { kind: 'line', isDecimal: true });
 }
 
 function renderPenaltyRateAreaTable() {
   const q = (document.getElementById('prAreaSearchInput')?.value || '').trim().toLowerCase();
+  const topNomArea = prAreaRowsCache.length ? prAreaRowsCache[0].area : '';
   const rows = q ? prAreaRowsCache.filter(r => r.area.toLowerCase().includes(q)) : prAreaRowsCache;
   document.getElementById('prAreaTableMeta').textContent = `${rows.length} area`;
   const tbody = document.getElementById('prAreaTableBody');
@@ -3504,15 +3528,21 @@ function renderPenaltyRateAreaTable() {
     tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--soft);padding:20px">Belum ada data denda/volume sesuai filter.</td></tr>`;
     return;
   }
-  tbody.innerHTML = rows.map(r => `
-    <tr>
-      <td><strong>${escapeHtml(r.area)}</strong></td>
+  tbody.innerHTML = rows.map(r => {
+    const isTopPenaltyArea = topNomArea && r.area === topNomArea;
+    return `
+    <tr style="${isTopPenaltyArea ? 'background:#fef2f2' : ''}">
+      <td>
+        <strong>${escapeHtml(r.area)}</strong>
+        ${isTopPenaltyArea ? `<span class="badge badge-bad" style="font-size:10px;padding:1px 6px;margin-left:6px">⚠️ Denda Tertinggi</span>` : ''}
+      </td>
       <td class="num">${r.pemb.toLocaleString('id-ID', { maximumFractionDigits: 1 })}</td>
-      <td class="num">Rp ${Math.round(r.nom).toLocaleString('id-ID')}</td>
+      <td class="num"><strong style="color:${isTopPenaltyArea ? 'var(--rose)' : 'var(--ink)'}">Rp ${Math.round(r.nom).toLocaleString('id-ID')}</strong></td>
       <td class="num">${Math.round(r.vol).toLocaleString()}</td>
-      <td class="num"><strong style="color:${r.rate >= 15 ? 'var(--rose)' : 'var(--brand)'}">${r.vol > 0 ? r.rate.toFixed(2) : '-'}</strong></td>
+      <td class="num"><strong style="color:${isTopPenaltyArea ? 'var(--rose)' : 'var(--brand)'}">${r.vol > 0 ? r.rate.toFixed(2) : '-'}</strong></td>
       <td class="num">${r.vol > 0 ? 'Rp ' + Math.round(r.nom / r.vol).toLocaleString('id-ID') : '-'}</td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
 }
 
 function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevStart, prevEnd) {
@@ -3555,7 +3585,7 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
   if (prevRate > 0) {
     const diff = curRate - prevRate;
     deltaEl.textContent = `${diff >= 0 ? '▲ +' : '▼ '}${diff.toFixed(2)} vs bln lalu`;
-    deltaEl.className = `badge ${diff > 0 ? 'badge-bad' : 'badge-ok'}`;
+    deltaEl.className = `badge ${diff > 0 ? 'badge-warn' : 'badge-ok'}`;
   } else {
     deltaEl.textContent = 'vs bln lalu: -';
     deltaEl.className = 'badge badge-neutral';
@@ -3588,10 +3618,10 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
     return `
       <div class="rank-item">
         <div class="rank-top">
-          <div style="display:flex;align-items:center;gap:8px"><span class="rank-num" style="background:var(--rose)">#${idx+1}</span><strong>${escapeHtml(name)}</strong></div>
-          <span style="font-size:12px;font-weight:800;color:var(--rose)">${fmtRupiah(st.nom)}</span>
+          <div style="display:flex;align-items:center;gap:8px"><span class="rank-num" style="background:var(--brand)">#${idx+1}</span><strong>${escapeHtml(name)}</strong></div>
+          <span style="font-size:12px;font-weight:800;color:var(--ink)">${fmtRupiah(st.nom)}</span>
         </div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round(pct))}%;background:var(--rose)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round(pct))}%;background:#0d9488"></div></div>
         <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)">
           <span>Pembebanan: <strong>${st.pemb.toLocaleString('id-ID', { maximumFractionDigits: 1 })}</strong> resi</span>
           <span>${pct.toFixed(1)}% dari total nominal</span>
@@ -3605,7 +3635,7 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
   pjBox.innerHTML = pjArr.length ? pjArr.map(([pj, st], idx) => `
     <div class="sub-pill">
       <span><strong>#${idx+1} ${escapeHtml(pj)}</strong> <span style="color:var(--soft)">(${escapeHtml(st.area)})</span></span>
-      <span>${st.pemb.toLocaleString('id-ID', { maximumFractionDigits: 1 })} resi • <strong style="color:var(--rose)">${fmtRupiah(st.nom)}</strong></span>
+      <span>${st.pemb.toLocaleString('id-ID', { maximumFractionDigits: 1 })} resi • <strong style="color:#0f766e">${fmtRupiah(st.nom)}</strong></span>
     </div>`).join('') : `<div style="text-align:center;color:var(--soft);padding:20px;font-size:12px">Belum ada data penanggung jawab.</div>`;
 
   // Platform chart per kategori platform Tab 4
@@ -3627,7 +3657,7 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
     pLabels.push(pl === 'Paket E-commerce 电商件' ? 'Total E-com' : pl);
     pRates.push(Number(((pb / v) * 10000).toFixed(2)));
   });
-  renderSvgLineOrBar('prPlatformChartBox', pLabels, [{ name: 'Denda / 10.000', color: '#dc2626', data: pRates }], { kind: 'bar', isDecimal: true });
+  renderSvgLineOrBar('prPlatformChartBox', pLabels, [{ name: 'Denda / 10.000', color: '#0284c7', data: pRates }], { kind: 'bar', isDecimal: true });
   renderPenaltyRateAreaTable();
 }
 
