@@ -4869,10 +4869,12 @@ function computeWeeklyPptData() {
     });
     // 1 Outlet/GW dengan kenaikan tertinggi di area tersebut
     outlets.sort((a, b) => b.diff - a.diff || b.c - a.c);
-    tAreas.push({ area, p: v.p, c: v.c, diff, pct, topOutlet: outlets[0] || null });
+    if (diff > 0) {
+      tAreas.push({ area, p: v.p, c: v.c, diff, pct, topOutlet: outlets[0] || null });
+    }
   });
-  // Urutkan kenaikan komplain paling tinggi (selisih naik terbesar)
-  tAreas.sort((a, b) => b.diff - a.diff || b.pct - a.pct);
+  // Urutkan berdasarkan persentase kenaikan (% Naik) paling tinggi
+  tAreas.sort((a, b) => b.pct - a.pct || b.diff - a.diff);
   const top2SurgeAreas = tAreas.slice(0, 2);
 
   // --- SLIDE 2: RATE EFISIENSI (1 AREA PENURUNAN RATE TERBURUK + TOP 1 OUTLET/GW PENURUNAN/GAGAL PENYEBAB) ---
@@ -4993,12 +4995,12 @@ function renderWeeklyPptPreview() {
         <div>${escapeHtml(tr.curLabel)}: <strong style="color:${tDiffCol}">${tr.curTotal.toLocaleString()} (${tr.diff>=0?'+':''}${tr.diff.toLocaleString()} / ${tr.pct>=0?'+':''}${tr.pct.toFixed(1)}%)</strong></div>
       </div>
     </div>
-    <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">Top 2 Area Kenaikan Komplain Tertinggi &amp; 1 Outlet/GW Paling Naik:</div>
+    <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">Top 2 Area Kenaikan Persentase (%) Tertinggi &amp; 1 Outlet/GW Paling Naik:</div>
     ${tr.top2Areas.length ? tr.top2Areas.map((a, idx) => `
       <div class="rank-item" style="margin-bottom:8px;background:#fef2f2;border-color:#fecaca">
         <div class="rank-top">
           <strong>#${idx+1} Area: ${escapeHtml(a.area)}</strong>
-          <strong style="color:var(--rose)">${a.diff>=0?'▲ +':'▼ '}${a.diff.toLocaleString()} (${a.pct>=0?'+':''}${a.pct.toFixed(1)}%)</strong>
+          <strong style="color:var(--rose)">▲ +${a.pct.toFixed(1)}% (+${a.diff.toLocaleString()})</strong>
         </div>
         <div style="font-size:11px;color:var(--muted)">${escapeHtml(tr.prevLabel)}: ${a.p.toLocaleString()} → ${escapeHtml(tr.curLabel)}: <strong>${a.c.toLocaleString()}</strong></div>
         <div class="sub-pill" style="background:#fff;margin-top:4px">
@@ -5082,7 +5084,7 @@ async function downloadWeeklyPptx() {
       s1.addText(k.sub, { x: kx + 0.14, y: 1.62, w: 2.67, h: 0.2, fontSize: 8.5, color: C_MUTED });
     });
 
-    s1.addText('TOP 2 AREA KENAIKAN TERTINGGI & 1 OUTLET/GW PENYUMBANG KENAIKAN TERBESAR', {
+    s1.addText('TOP 2 AREA KENAIKAN PERSENTASE (%) TERTINGGI & 1 OUTLET/GW PENYUMBANG TERBESAR', {
       x: 0.4, y: 2.02, w: 9.2, h: 0.25, fontSize: 10.5, bold: true, color: C_DARK
     });
 
@@ -5091,7 +5093,7 @@ async function downloadWeeklyPptx() {
       s1.addShape(pptx.ShapeType.roundRect, { x: bx, y: 2.32, w: 4.48, h: 2.95, rectRadius: 0.08, fill: { color: 'FFFFFF' }, line: { color: 'FECACA', pt: 1.5 } });
       s1.addShape(pptx.ShapeType.rect, { x: bx, y: 2.32, w: 4.48, h: 0.44, fill: { color: 'FEF2F2' } });
       s1.addText(`#${idx+1} AREA: ${a.area}`, { x: bx + 0.14, y: 2.38, w: 2.55, h: 0.32, fontSize: 12, bold: true, color: C_DARK });
-      s1.addText(`${a.diff >= 0 ? '+' : ''}${a.diff.toLocaleString()} (${a.pct >= 0 ? '+' : ''}${a.pct.toFixed(1)}%)`, { x: bx + 2.65, y: 2.38, w: 1.7, h: 0.32, align: 'right', fontSize: 11.5, bold: true, color: a.diff > 0 ? C_ROSE : C_GREEN });
+      s1.addText(`+${a.pct.toFixed(1)}% (+${a.diff.toLocaleString()})`, { x: bx + 2.65, y: 2.38, w: 1.7, h: 0.32, align: 'right', fontSize: 11.5, bold: true, color: a.diff > 0 ? C_ROSE : C_GREEN });
 
       s1.addText(`Perkembangan Area: ${tr.prevLabel} = ${a.p.toLocaleString()}  →  ${tr.curLabel} = ${a.c.toLocaleString()}`, {
         x: bx + 0.14, y: 2.86, w: 4.2, h: 0.24, fontSize: 9.5, bold: true, color: C_MUTED
