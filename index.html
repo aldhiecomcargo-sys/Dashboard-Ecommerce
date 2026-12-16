@@ -971,8 +971,8 @@ tr:hover td{background:#fafcfb}
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line-soft)">
             <span style="font-size:11.5px;font-weight:700;color:var(--muted)">Filter Periode Insight:</span>
             <select id="hqPeriodSelect" class="btn btn-sm" onchange="onHqPeriodModeChange()">
-              <option value="wow">Minggu Terbaru vs Minggu Lalu (WoW)</option>
-              <option value="mom">Bulan Terbaru vs Bulan Lalu (MoM)</option>
+              <option value="wow">Minggu Lalu vs Minggu Terbaru (WoW)</option>
+              <option value="mom">Bulan Lalu vs Bulan Terbaru (MoM)</option>
               <option value="month">Pilih Bulan Tertentu (vs Bulan Sebelumnya)</option>
               <option value="custom">Pilih Tanggal Awal – Akhir (Custom)</option>
               <option value="all">Semua Tanggal (Keseluruhan)</option>
@@ -3347,9 +3347,9 @@ function populateWeekComparisonOptions(data) {
     renderWeekSurgeAreas(data, null, null);
     return;
   }
-  let html = `<option value="latest">Week Terbaru (W${sorted[sorted.length-1].weekNo} vs W${sorted[sorted.length-2].weekNo})</option>`;
+  let html = `<option value="latest">Week Terbaru (W${sorted[sorted.length-2].weekNo} vs W${sorted[sorted.length-1].weekNo})</option>`;
   for (let i = sorted.length - 1; i >= 1; i--) {
-    html += `<option value="${sorted[i-1].key}__${sorted[i].key}">W${sorted[i].weekNo} vs W${sorted[i-1].weekNo}</option>`;
+    html += `<option value="${sorted[i-1].key}__${sorted[i].key}">W${sorted[i-1].weekNo} vs W${sorted[i].weekNo}</option>`;
   }
   sel.innerHTML = html;
   const vals = Array.from(sel.options).map(o => o.value);
@@ -3411,7 +3411,7 @@ function renderWeekSurgeAreas(data, prevW, currW, sortBy = 'pct') {
   });
   items.sort((a, b) => sortBy === 'diff' ? b.diff - a.diff : b.pct - a.pct);
   if (!items.length) {
-    c.innerHTML = `<div style="text-align:center;color:var(--brand);padding:20px;font-size:12px">✅ Tidak ada area dengan lonjakan komplain pada W${currW.weekNo} vs W${prevW.weekNo}.</div>`;
+    c.innerHTML = `<div style="text-align:center;color:var(--brand);padding:20px;font-size:12px">✅ Tidak ada area dengan lonjakan komplain pada W${prevW.weekNo} vs W${currW.weekNo}.</div>`;
     return;
   }
   c.innerHTML = items.slice(0, 3).map((it, idx) => {
@@ -3587,9 +3587,9 @@ function populateEffWeekOptions(data) {
     document.getElementById('effWeekImprovementContainer').innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--soft);padding:16px">Belum cukup data mingguan.</div>`;
     return;
   }
-  let html = `<option value="latest">Week Terbaru (W${sorted[sorted.length-1].weekNo} vs W${sorted[sorted.length-2].weekNo})</option>`;
+  let html = `<option value="latest">Week Terbaru (W${sorted[sorted.length-2].weekNo} vs W${sorted[sorted.length-1].weekNo})</option>`;
   for (let i = sorted.length - 1; i >= 1; i--) {
-    html += `<option value="${sorted[i-1].key}__${sorted[i].key}">W${sorted[i].weekNo} vs W${sorted[i-1].weekNo}</option>`;
+    html += `<option value="${sorted[i-1].key}__${sorted[i].key}">W${sorted[i-1].weekNo} vs W${sorted[i].weekNo}</option>`;
   }
   sel.innerHTML = html;
   updateEffWeekCardsFromSelect();
@@ -3643,7 +3643,7 @@ function updateEffWeekCardsFromSelect() {
   const drops = allList.filter(it => it.delta < 0);
   const c = document.getElementById('effWeekImprovementContainer');
   if (!drops.length) {
-    c.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--brand);padding:16px">✅ Tidak ada area yang mengalami penurunan rate efisiensi pada W${currW.weekNo} vs W${prevW.weekNo}.</div>`;
+    c.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--brand);padding:16px">✅ Tidak ada area yang mengalami penurunan rate efisiensi pada W${prevW.weekNo} vs W${currW.weekNo}.</div>`;
     return;
   }
   c.innerHTML = drops.slice(0, 3).map((it, idx) => `
