@@ -639,10 +639,13 @@ tr:hover td{background:#fafcfb}
         <div class="card">
           <div class="card-head">
             <div>
-              <h2 class="card-title">Kenaikan Rate Efisiensi Tertinggi (WoW)</h2>
-              <p class="card-sub">Area dengan peningkatan efisiensi antar-minggu terbaik</p>
+              <h2 class="card-title">Penurunan Rate Efisiensi Tertinggi (WoW)</h2>
+              <p class="card-sub">Top 3 area dengan penurunan rate efisiensi antar-minggu paling tinggi</p>
             </div>
-            <select id="effWeekComparisonSelect" class="btn btn-sm" onchange="updateEffWeekCardsFromSelect()"></select>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <select id="effWeekComparisonSelect" class="btn btn-sm" onchange="updateEffWeekCardsFromSelect()"></select>
+              <button type="button" class="btn btn-sm" onclick="openEffWeekDropAllModal()">Lihat Semua Area</button>
+            </div>
           </div>
           <div id="effWeekImprovementContainer" class="grid-3"></div>
         </div>
@@ -1199,6 +1202,20 @@ tr:hover td{background:#fafcfb}
       <button type="button" class="btn btn-sm" onclick="document.getElementById('allEffAreasModal').classList.remove('show')">✕ Tutup</button>
     </div>
     <div class="modal-body" id="allEffAreasModalBody"></div>
+  </div>
+</div>
+
+<!-- MODAL ALL WOW EFFICIENCY DROP AREAS -->
+<div class="modal-backdrop" id="effWeekDropAllModal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal-box" style="max-width:980px">
+    <div class="modal-head">
+      <div>
+        <div style="font-weight:800;font-size:14px">Perbandingan Rate Efisiensi Semua Area (Week vs Week) / 全部代理区周环比效率变化</div>
+        <div style="font-size:11px;color:var(--muted)" id="effWeekDropAllModalSub">Urutan dari penurunan rate paling tinggi ke paling rendah (hingga kenaikan)</div>
+      </div>
+      <button type="button" class="btn btn-sm" onclick="document.getElementById('effWeekDropAllModal').classList.remove('show')">✕ Tutup</button>
+    </div>
+    <div class="modal-body" id="effWeekDropAllModalBody"></div>
   </div>
 </div>
 
@@ -3578,6 +3595,9 @@ function populateEffWeekOptions(data) {
   updateEffWeekCardsFromSelect();
 }
 
+let effWeekAllAreasModalCache = [];
+let effWeekAllAreasPeriodText = '';
+
 function updateEffWeekCardsFromSelect() {
   const sel = document.getElementById('effWeekComparisonSelect');
   const wMap = new Map();
@@ -3587,7 +3607,10 @@ function updateEffWeekCardsFromSelect() {
     if (!wMap.has(m.key)) wMap.set(m.key, m);
   }
   const sorted = Array.from(wMap.values()).sort((a, b) => a.key.localeCompare(b.key));
-  if (sorted.length < 2) return;
+  if (sorted.length < 2) {
+    effWeekAllAreasModalCache = [];
+    return;
+  }
   let prevW = sorted[sorted.length - 2], currW = sorted[sorted.length - 1];
   if (sel && sel.value.includes('__')) {
     const [pk, ck] = sel.value.split('__');
@@ -3600,31 +3623,72 @@ function updateEffWeekCardsFromSelect() {
     const wk = getWeekMeta(r.Tanggal).key;
     if (wk !== prevW.key && wk !== currW.key) continue;
     const sp = calcRowSplit(r);
-    if (!areaMap.has(r.Area)) areaMap.set(r.Area, { pT:0, pY:0, cT:0, cY:0 });
+    if (!areaMap.has(r.Area)) areaMap.set(r.Area, { pT:0, pY:0, pN:0, cT:0, cY:0, cN:0 });
     const o = areaMap.get(r.Area);
-    if (wk === prevW.key) { o.pT += sp.total; o.pY += sp.yes; } else { o.cT += sp.total; o.cY += sp.yes; }
+    if (wk === prevW.key) { o.pT += sp.total; o.pY += sp.yes; o.pN += sp.no; }
+    else { o.cT += sp.total; o.cY += sp.yes; o.cN += sp.no; }
   }
-  const list = [];
+  const allList = [];
   areaMap.forEach((v, area) => {
     if (v.pT <= 0 || v.cT <= 0) return;
     const pRate = (v.pY / v.pT) * 100, cRate = (v.cY / v.cT) * 100, delta = cRate - pRate;
-    if (delta > 0) list.push({ area, pRate, cRate, delta, pT: v.pT, cT: v.cT });
+    if (pRate <= 0 && cRate <= 0) return;
+    allList.push({ area, pRate, cRate, delta, pT: v.pT, pY: v.pY, cT: v.cT, cY: v.cY, cN: v.cN });
   });
-  list.sort((a, b) => b.delta - a.delta);
+  // Urutkan dari penurunan rate efisiensi paling tinggi (delta paling negatif) ke paling rendah
+  allList.sort((a, b) => a.delta - b.delta || b.cN - a.cN);
+  effWeekAllAreasModalCache = allList;
+  effWeekAllAreasPeriodText = `W${prevW.weekNo} vs W${currW.weekNo}`;
+
+  const drops = allList.filter(it => it.delta < 0);
   const c = document.getElementById('effWeekImprovementContainer');
-  if (!list.length) {
-    c.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--soft);padding:16px">Tidak ada kenaikan rate efisiensi antar-minggu pada periode ini.</div>`;
+  if (!drops.length) {
+    c.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--brand);padding:16px">✅ Tidak ada area yang mengalami penurunan rate efisiensi pada W${currW.weekNo} vs W${prevW.weekNo}.</div>`;
     return;
   }
-  c.innerHTML = list.slice(0, 3).map((it, idx) => `
-    <div class="rank-item">
+  c.innerHTML = drops.slice(0, 3).map((it, idx) => `
+    <div class="rank-item" style="cursor:pointer;background:#fef2f2;border-color:#fecaca" onclick="openEffWeekDropAllModal()" title="Klik untuk melihat semua area">
       <div class="rank-top">
-        <div style="display:flex;align-items:center;gap:8px"><span class="rank-num">#${idx+1}</span><strong>${escapeHtml(it.area)}</strong></div>
-        <span class="eff-up">▲ +${it.delta.toFixed(2)} pt</span>
+        <div style="display:flex;align-items:center;gap:8px"><span class="rank-num" style="background:var(--rose)">#${idx+1}</span><strong>${escapeHtml(it.area)}</strong></div>
+        <span class="eff-down">▼ ${it.delta.toFixed(2)} pt</span>
       </div>
-      <div style="font-size:11.5px;color:var(--muted)">W${prevW.weekNo}: ${it.pRate.toFixed(2)}% → W${currW.weekNo}: <strong style="color:var(--ink)">${it.cRate.toFixed(2)}%</strong></div>
-      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round(it.cRate))}%"></div></div>
+      <div style="font-size:11.5px;color:var(--muted)">W${prevW.weekNo}: ${it.pRate.toFixed(2)}% → W${currW.weekNo}: <strong style="color:var(--rose)">${it.cRate.toFixed(2)}%</strong></div>
+      <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--soft)">
+        <span>Efektif: ${it.cY.toLocaleString()}/${it.cT.toLocaleString()}</span>
+        <span>Gagal: <strong style="color:var(--rose)">${it.cN.toLocaleString()}</strong></span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round(it.cRate))}%;background:var(--rose)"></div></div>
     </div>`).join('');
+}
+
+function openEffWeekDropAllModal() {
+  const body = document.getElementById('effWeekDropAllModalBody');
+  const sub = document.getElementById('effWeekDropAllModalSub');
+  if (sub) sub.textContent = `Urutan dari penurunan rate efisiensi paling tinggi → paling rendah (${effWeekAllAreasPeriodText})`;
+  const list = effWeekAllAreasModalCache || [];
+  if (!list.length) {
+    body.innerHTML = `<div style="text-align:center;color:var(--soft);padding:20px">Belum ada data Area pembanding untuk 2 minggu tersebut.</div>`;
+  } else {
+    body.innerHTML = `<table class="data-table"><thead><tr>
+      <th style="width:46px">#</th><th>Area</th><th class="num">Total Week Lalu</th><th class="num">Rate Week Lalu</th><th class="num">Total Week Ini</th><th class="num">Gagal (Terclaim)</th><th class="num">Rate Week Ini</th><th class="num">Selisih (pt)</th><th>Status</th>
+    </tr></thead><tbody>` + list.map((r, i) => {
+      const isDrop = r.delta < 0;
+      const dStr = `${r.delta >= 0 ? '+' : ''}${r.delta.toFixed(2)} pt`;
+      const badge = isDrop ? `<span class="badge badge-bad">Menurun</span>` : `<span class="badge badge-ok">Naik / Stabil</span>`;
+      return `<tr style="${isDrop && i < 3 ? 'background:#fef2f2;' : ''}">
+        <td>${i + 1}</td>
+        <td><strong>${escapeHtml(r.area)}</strong></td>
+        <td class="num">${r.pT.toLocaleString()}</td>
+        <td class="num">${r.pRate.toFixed(2)}%</td>
+        <td class="num">${r.cT.toLocaleString()}</td>
+        <td class="num" style="color:var(--rose);font-weight:700">${r.cN.toLocaleString()}</td>
+        <td class="num" style="font-weight:800;color:${r.cRate >= 75 ? 'var(--brand)' : 'var(--rose)'}">${r.cRate.toFixed(2)}%</td>
+        <td class="num" style="font-weight:800;color:${isDrop ? 'var(--rose)' : 'var(--brand)'}">${dStr}</td>
+        <td>${badge}</td>
+      </tr>`;
+    }).join('') + `</tbody></table>`;
+  }
+  document.getElementById('effWeekDropAllModal').classList.add('show');
 }
 
 let effAllAreasModalCache = [];
@@ -4891,7 +4955,7 @@ function computeWeeklyPptData() {
     if (!r.Tanggal || !matchKat(r)) continue;
     const wk = getWeekMeta(r.Tanggal).key;
     if (wk !== ePrevKey && wk !== eCurKey) continue;
-    const sp = splitEffRowLocal(r);
+    const sp = calcRowSplit(r);
     const isPrev = wk === ePrevKey;
     if (isPrev) { ePrevT += sp.total; ePrevY += sp.yes; }
     else { eCurT += sp.total; eCurY += sp.yes; }
@@ -4921,6 +4985,7 @@ function computeWeeklyPptData() {
     const cRate = (v.cY / v.cT) * 100;
     if (pRate <= 0 && cRate <= 0) return;
     const delta = cRate - pRate; // negatif = menurun
+    if (delta >= 0) return; // hanya area yang mengalami penurunan rate efisiensi
     const om = eOutletMap.get(area) || new Map();
     const outlets = [];
     om.forEach((ov, oname) => {
@@ -4943,7 +5008,7 @@ function computeWeeklyPptData() {
       pRate, cRate, delta, topOutlet: outlets[0] || null, outletsTop3: outlets.slice(0, 3)
     });
   });
-  // Urutkan penurunan rate efisiensi terburuk (delta paling negatif)
+  // Urutkan penurunan rate efisiensi paling tinggi (delta paling negatif)
   eAreas.sort((a, b) => a.delta - b.delta || b.cN - a.cN);
   const worstEffArea = eAreas[0] || null;
 
@@ -5024,12 +5089,12 @@ function renderWeeklyPptPreview() {
         <div>${escapeHtml(ef.curLabel)}: <strong style="color:${eDeltaCol}">${ef.curRate.toFixed(2)}% (${ef.delta>=0?'+':''}${ef.delta.toFixed(2)} pt)</strong></div>
       </div>
     </div>
-    <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">1 Area Penurunan Efisiensi Terburuk &amp; 1 Outlet/GW Paling Berpengaruh:</div>
+    <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">1 Area Penurunan Efisiensi Paling Tinggi &amp; 1 Outlet/GW Paling Berpengaruh:</div>
     ${wa ? `
       <div class="rank-item" style="background:#fffbeb;border-color:#fde68a">
         <div class="rank-top">
-          <strong>Area Terburuk: ${escapeHtml(wa.area)}</strong>
-          <strong style="color:var(--rose)">${wa.delta>=0?'+':''}${wa.delta.toFixed(2)} pt (${wa.pRate.toFixed(2)}% → ${wa.cRate.toFixed(2)}%)</strong>
+          <strong>Area Penurunan Tertinggi: ${escapeHtml(wa.area)}</strong>
+          <strong style="color:var(--rose)">▼ ${wa.delta.toFixed(2)} pt (${wa.pRate.toFixed(2)}% → ${wa.cRate.toFixed(2)}%)</strong>
         </div>
         <div style="font-size:11px;color:var(--muted)">Total ${escapeHtml(ef.curLabel)}: ${wa.cT.toLocaleString()} komplain • Efektif: <strong style="color:var(--brand)">${wa.cY.toLocaleString()}</strong> • Gagal: <strong style="color:var(--rose)">${wa.cN.toLocaleString()}</strong></div>
         <div class="sub-pill" style="background:#fff;margin-top:6px">
@@ -5146,14 +5211,14 @@ async function downloadWeeklyPptx() {
     });
 
     const wa = ef.worstArea;
-    s2.addText('1 AREA DENGAN PENURUNAN RATE EFISIENSI TERBURUK & OUTLET/GW PALING BERPENGARUH', {
+    s2.addText('1 AREA PENURUNAN RATE EFISIENSI PALING TINGGI & OUTLET/GW PALING BERPENGARUH', {
       x: 0.4, y: 2.02, w: 9.2, h: 0.25, fontSize: 10.5, bold: true, color: C_DARK
     });
 
     if (wa) {
       s2.addShape(pptx.ShapeType.roundRect, { x: 0.4, y: 2.32, w: 4.5, h: 2.95, rectRadius: 0.08, fill: { color: 'FFFFFF' }, line: { color: 'FECACA', pt: 1.5 } });
       s2.addShape(pptx.ShapeType.rect, { x: 0.4, y: 2.32, w: 4.5, h: 0.44, fill: { color: 'FEF2F2' } });
-      s2.addText(`AREA TERBURUK: ${wa.area}`, { x: 0.54, y: 2.38, w: 2.7, h: 0.32, fontSize: 12, bold: true, color: C_DARK });
+      s2.addText(`PENURUNAN TERTINGGI: ${wa.area}`, { x: 0.54, y: 2.38, w: 2.75, h: 0.32, fontSize: 11.5, bold: true, color: C_DARK });
       s2.addText(`${wa.delta >= 0 ? '+' : ''}${wa.delta.toFixed(2)} pt`, { x: 3.25, y: 2.38, w: 1.5, h: 0.32, align: 'right', fontSize: 12, bold: true, color: C_ROSE });
 
       s2.addText(
