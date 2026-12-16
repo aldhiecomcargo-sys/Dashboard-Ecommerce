@@ -89,13 +89,15 @@ body:not(.is-admin) .admin-only-block{display:none!important}
 .preset-btn:hover{background:var(--brand-soft);color:var(--brand)}
 
 /* Content & Cards */
-.content{padding:18px 20px 36px;display:flex;flex-direction:column;gap:16px}
+.content{padding:18px 20px 36px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.content>section,.main-wrap,.filter-card{min-width:0}
 .grid-kpi-5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .grid-kpi-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.grid-asymm{display:grid;grid-template-columns:2fr 1fr;gap:14px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.grid-asymm{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
+.grid-asymm>*,.grid-2>*,.grid-3>*{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);min-width:0}
 .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .card-title{font-size:13.5px;font-weight:800;color:var(--ink);margin:0}
 .card-sub{font-size:11px;color:var(--muted);margin:2px 0 0}
@@ -108,7 +110,7 @@ body:not(.is-admin) .admin-only-block{display:none!important}
 .eff-down{color:var(--rose);font-weight:700}
 
 /* Charts (Native SVG) */
-.chart-box{width:100%;min-height:290px;position:relative}
+.chart-box{width:100%;max-width:100%;min-width:0;min-height:290px;position:relative;overflow:hidden}
 .chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .chart-zoom-grp{display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:2px 4px}
 .chart-zbtn{border:none;background:transparent;color:#334155;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:6px;cursor:pointer;line-height:1.2}
@@ -116,11 +118,13 @@ body:not(.is-admin) .admin-only-block{display:none!important}
 .chart-zbtn:disabled{opacity:.38;cursor:not-allowed}
 .chart-zinfo{font-size:11px;font-weight:700;color:var(--brand);padding:0 4px;min-width:44px;text-align:center}
 .chart-hint{font-size:10.5px;color:var(--soft)}
-.chart-scroll{width:100%;overflow-x:auto;overflow-y:hidden;cursor:grab;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent;border-radius:8px}
+.chart-frame{display:flex;align-items:flex-start;width:100%;max-width:100%;overflow:hidden;position:relative}
+.chart-yaxis-pin{flex:0 0 auto;background:#fff;z-index:2;border-right:1px solid #f1f5f9}
+.chart-scroll{flex:1 1 auto;min-width:0;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;cursor:grab;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent;border-radius:8px}
 .chart-scroll.dragging{cursor:grabbing;user-select:none}
 .chart-scroll::-webkit-scrollbar{height:6px}
 .chart-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}
-.chart-svg{width:100%;height:auto;display:block;overflow:visible}
+.chart-svg{display:block;overflow:visible;max-width:none}
 .chart-bar{transition:opacity .15s,filter .15s}
 .chart-bar:hover{opacity:.88;filter:brightness(1.05)}
 .chart-pt-dot{transition:r .12s,stroke-width .12s}
@@ -2658,7 +2662,9 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
     return;
   }
 
-  const baseW = Math.max(360, Math.round(el.clientWidth || 720));
+  // Always measure true visible viewport width of the card (never the expanded zoomed SVG width)
+  const parentW = el.parentElement ? Math.round(el.parentElement.clientWidth - 32) : 0;
+  const baseW = Math.max(320, Math.min(Math.round(el.clientWidth || 720), parentW > 200 ? parentW : 9999));
   const isBar = opts.kind === 'bar';
   const n = labels.length;
   const zoomEnabled = opts.zoomable !== undefined ? opts.zoomable : (!isBar && n > 2);
@@ -2668,25 +2674,27 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
   if (zoom < 1) zoom = 1;
   chartZoomState[containerId] = zoom;
 
+  const yPinW = 54;
+  const viewportPlotW = Math.max(180, baseW - yPinW);
   const minPointGap = isBar ? 62 : (n > 20 ? 34 : 44);
-  const zoomedW = zoom > 1 ? Math.max(Math.round(baseW * zoom), Math.round(n * minPointGap)) : baseW;
-  const W = zoomedW;
+  const plotAreaW = zoom > 1 ? Math.max(Math.round(viewportPlotW * zoom), Math.round(n * minPointGap)) : viewportPlotW;
 
   const dispLabels = labels.map(l => {
     const s = String(l ?? '');
     return s.length > 16 ? s.slice(0, 15) + '…' : s;
   });
-  const basePadL = 56, basePadR = 30;
-  const estPw = Math.max(120, W - basePadL - basePadR);
+  const basePadR = 30;
+  const estPw = Math.max(120, plotAreaW - basePadR);
   const barStepEst = isBar && n > 0 ? estPw / n : estPw;
   const maxBarLblPx = dispLabels.reduce((m, s) => Math.max(m, s.length * 6.0), 30);
   const rotateBarLabels = isBar && n > 1 && (maxBarLblPx + 10 > barStepEst);
   const tiltLineLabels = !isBar && n > 2;
 
   const H = (opts.height || 276) + (rotateBarLabels ? 18 : (tiltLineLabels ? 22 : 0));
-  const pad = { t: 34, r: basePadR, b: rotateBarLabels ? 64 : (tiltLineLabels ? 68 : 46), l: basePadL };
-  const pw = Math.max(120, W - pad.l - pad.r);
+  const pad = { t: 34, r: basePadR, b: rotateBarLabels ? 64 : (tiltLineLabels ? 68 : 46), l: 10 };
+  const pw = Math.max(120, plotAreaW - pad.l - pad.r);
   const ph = Math.max(100, H - pad.t - pad.b);
+  const W = plotAreaW;
 
   let rawMin = Infinity, rawMax = -Infinity;
   seriesList.forEach(s => s.data.forEach(v => {
@@ -2725,7 +2733,20 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
       </div>`;
   }
 
-  let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" style="width:${W}px;min-width:100%;height:${H}px">`;
+  // Pinned Y-axis SVG (stays visible when user scrolls horizontally!)
+  let yAxisSvg = `<svg class="chart-yaxis-pin" width="${yPinW}" height="${H}" viewBox="0 0 ${yPinW} ${H}">`;
+  ticks.forEach((val) => {
+    const y = yPos(val);
+    const lbl = opts.isPct
+      ? `${Number.isInteger(val) ? val : val.toFixed(1)}%`
+      : (opts.isDecimal
+        ? (val >= 100 ? Math.round(val) : (Number.isInteger(val) ? val : val.toFixed(1)))
+        : (val >= 1000 ? `${(val/1000).toFixed(val>=10000||val%1000===0?0:1)}k` : Math.round(val)));
+    yAxisSvg += `<text x="${yPinW - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="600" fill="#64748b">${lbl}</text>`;
+  });
+  yAxisSvg += `</svg>`;
+
+  let svg = `<svg class="chart-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px">`;
   svg += `<defs>`;
   seriesList.forEach((s, si) => {
     svg += `<linearGradient id="areaGrad_${safeUid}_${si}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.color}" stop-opacity="0.22"/><stop offset="100%" stop-color="${s.color}" stop-opacity="0.01"/></linearGradient>`;
@@ -2744,17 +2765,11 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
     }
   }
 
-  // Horizontal grid lines & Y labels
+  // Horizontal grid lines (Y labels are pinned in yAxisSvg)
   ticks.forEach((val, idx) => {
     const y = yPos(val);
     const isBase = idx === 0;
-    const lbl = opts.isPct
-      ? `${Number.isInteger(val) ? val : val.toFixed(1)}%`
-      : (opts.isDecimal
-        ? (val >= 100 ? Math.round(val) : (Number.isInteger(val) ? val : val.toFixed(1)))
-        : (val >= 1000 ? `${(val/1000).toFixed(val>=10000||val%1000===0?0:1)}k` : Math.round(val)));
     svg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W-pad.r}" y2="${y.toFixed(1)}" stroke="${isBase ? '#cbd5e1' : '#e8eef5'}" ${isBase ? '' : 'stroke-dasharray="3,3"'}/>`;
-    svg += `<text x="${pad.l-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="500" fill="#64748b">${lbl}</text>`;
   });
 
   // Target horizontal line + pill badge
@@ -2865,7 +2880,7 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
     });
   }
   svg += `</svg>`;
-  let htmlOut = `${toolbarHtml}<div class="chart-scroll" id="${containerId}_scroll">${svg}</div>`;
+  let htmlOut = `${toolbarHtml}<div class="chart-frame">${yAxisSvg}<div class="chart-scroll" id="${containerId}_scroll">${svg}</div></div>`;
   if (seriesList.length > 1 || opts.showLegend) {
     htmlOut += `<div class="chart-legend">${seriesList.map(s => `<span><i class="legend-dot" style="background:${s.color}"></i>${escapeHtml(s.name)}</span>`).join('')}</div>`;
   }
@@ -2878,6 +2893,7 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
 // ============================================================================
 function setTrendMode(mode) {
   currentTrendMode = mode;
+  chartZoomState['trendChartBox'] = 1;
   ['monthly', 'weekly', 'daily'].forEach(m => {
     const b = document.getElementById('trendBtn' + m.charAt(0).toUpperCase() + m.slice(1));
     if (b) b.classList.toggle('active', m === mode);
@@ -3263,6 +3279,7 @@ function calcEfficiencyStats(rows) {
 
 function setEffTrendMode(mode) {
   currentEffTrendMode = mode;
+  chartZoomState['effChartBox'] = 1;
   ['daily', 'weekly', 'monthly'].forEach(m => {
     const b = document.getElementById('effBtn' + m.charAt(0).toUpperCase() + m.slice(1));
     if (b) b.classList.toggle('active', m === mode);
@@ -3455,6 +3472,7 @@ let prAreaRowsCache = [];
 
 function setCrTrendMode(mode) {
   currentCrTrendMode = mode;
+  chartZoomState['crTrendChartBox'] = 1;
   ['monthly', 'weekly', 'daily'].forEach(m => {
     const b = document.getElementById('crBtn' + m.charAt(0).toUpperCase() + m.slice(1));
     if (b) b.classList.toggle('active', m === mode);
@@ -3599,6 +3617,7 @@ function fmtRupiah(val) {
 
 function setPrTrendMode(mode) {
   currentPrTrendMode = mode;
+  chartZoomState['prTrendChartBox'] = 1;
   ['monthly', 'weekly', 'daily'].forEach(m => {
     const b = document.getElementById('prBtn' + m.charAt(0).toUpperCase() + m.slice(1));
     if (b) b.classList.toggle('active', m === mode);
