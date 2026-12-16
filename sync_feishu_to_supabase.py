@@ -16,6 +16,7 @@ Dependensi opsional untuk Excel: pip install openpyxl
 """
 
 import argparse
+import concurrent.futures
 import datetime as dt
 import json
 import os
@@ -171,14 +172,19 @@ def get_feishu_tenant_token():
     return res["tenant_access_token"]
 
 
-def iter_feishu_sheet_rows(tat, spreadsheet_token, sheet_id, max_col_letter="L", total_rows=None, batch_rows=5000):
-    # Baca per batch (misal 5.000 baris sekali request) agar aman & cepat untuk 100rb–500rb baris
-    start = 1
-    empty_streak = 0
+def iter_feishu_sheet_rows(tat, spreadsheet_token, sheet_id, max_col_letter="L", total_rows=None, batch_rows=8000):
+    # Baca paralel per batch (8.000 baris sekali request, 4 worker) agar 500rb+ baris selesai 3-4x lebih cepat
     limit = total_rows or 600000
+    ranges = []
+    start = 1
     while start <= limit:
         end = min(start + batch_rows - 1, limit)
-        rng = urllib.parse.quote(f"{sheet_id}!A{start}:{max_col_letter}{end}", safe="!")
+        ranges.append((start, end))
+        start = end + 1
+
+    def fetch_batch(se):
+        s_row, e_row = se
+        rng = urllib.parse.quote(f"{sheet_id}!A{s_row}:{max_col_letter}{e_row}", safe="!")
         url = (
             f"{FEISHU_DOMAIN}/open-apis/sheets/v2/spreadsheets/{spreadsheet_token}"
             f"/values/{rng}?valueRenderOption=UnformattedValue&dateTimeRenderOption=FormattedString"
@@ -186,16 +192,8 @@ def iter_feishu_sheet_rows(tat, spreadsheet_token, sheet_id, max_col_letter="L",
         res = feishu_json(url, token=tat)
         values = (res.get("data") or {}).get("valueRange", {}).get("values") or []
         if not values:
-            break
-
-        # Jika ada sel yang dikembalikan sebagai {'type': '#UNSUPPORT VALUE'} oleh mode UnformattedValue
-        # (misalnya rumus / cross-sheet / dropdown / smart chip), baca ulang batch ini dengan FormattedValue & ToString
-        has_unsupport = any(
-            _is_unsupport_cell(cell)
-            for row in values
-            if row
-            for cell in row
-        )
+            return []
+        has_unsupport = any(_is_unsupport_cell(cell) for row in values if row for cell in row)
         if has_unsupport:
             for alt_opt in ("FormattedValue", "ToString"):
                 alt_url = (
@@ -213,26 +211,40 @@ def iter_feishu_sheet_rows(tat, spreadsheet_token, sheet_id, max_col_letter="L",
                                 alt_cell = alt_vals[r_idx][c_idx]
                                 if alt_cell not in (None, "") and not _is_unsupport_cell(alt_cell):
                                     row[c_idx] = alt_cell
-                    still_unsupport = any(_is_unsupport_cell(c) for r in values if r for c in r)
-                    if not still_unsupport:
+                    if not any(_is_unsupport_cell(c) for r in values if r for c in r):
                         break
                 except Exception as ex:
-                    print(f"[Feishu Sheets] Peringatan fallback {alt_opt} A{start}:{max_col_letter}{end}: {ex}")
+                    print(f"[Feishu Sheets] Peringatan fallback {alt_opt} A{s_row}:{max_col_letter}{e_row}: {ex}")
+        return values
 
-        has_non_empty = False
-        for row in values:
-            if row and any(c not in (None, "") for c in row):
-                has_non_empty = True
-                empty_streak = 0
-                yield row
-            else:
-                empty_streak += 1
-        if not has_non_empty and empty_streak >= batch_rows:
-            # Berhenti otomatis begitu melewati akhir data
+    # Proses bertahap per gelombang 4 batch paralel agar tetap berurutan dan bisa berhenti saat baris kosong
+    WAVE = 4
+    empty_streak = 0
+    for idx in range(0, len(ranges), WAVE):
+        wave_ranges = ranges[idx:idx + WAVE]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=WAVE) as ex:
+            results = list(ex.map(fetch_batch, wave_ranges))
+        stop_after_wave = False
+        for (s_row, _), values in zip(wave_ranges, results):
+            if not values:
+                stop_after_wave = True
+                break
+            has_non_empty = False
+            for row in values:
+                if row and any(c not in (None, "") for c in row):
+                    has_non_empty = True
+                    empty_streak = 0
+                    yield row
+                else:
+                    empty_streak += 1
+            if not has_non_empty and empty_streak >= batch_rows:
+                stop_after_wave = True
+                break
+            if len(values) < batch_rows and s_row > 1:
+                stop_after_wave = True
+                break
+        if stop_after_wave:
             break
-        if len(values) < batch_rows and start > 1:
-            break
-        start = end + 1
 
 
 def load_rows_from_feishu_sheet(spreadsheet_token):
@@ -494,11 +506,17 @@ def upload_v5_chunked(snap):
             chunks.append((part_id, {"v": 4, key: part_arr}, len(part_arr)))
 
     total = len(chunks) + 1
-    part_ids = []
-    for step, (pid, obj, cnt) in enumerate(chunks, 1):
-        print(f"[Supabase] Upload bagian {step}/{total}: {pid} ({cnt:,} grup) ...")
-        sb_post(pid, obj, cnt, exported_at)
-        part_ids.append(pid)
+    part_ids = [pid for pid, _, _ in chunks]
+    print(f"[Supabase] Mengunggah {len(chunks)} bagian secara paralel (6 worker) ...")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        futs = {ex.submit(sb_post, pid, obj, cnt, exported_at): (pid, cnt) for pid, obj, cnt in chunks}
+        done = 0
+        for fut in concurrent.futures.as_completed(futs):
+            pid, cnt = futs[fut]
+            fut.result()
+            done += 1
+            if done % 15 == 0 or done == len(chunks):
+                print(f"[Supabase] Progres upload: {done}/{total} ({pid}) ...")
 
     manifest = {
         "v": 4,
