@@ -528,9 +528,10 @@ tr:hover td{background:#fafcfb}
           <div class="card">
             <div class="card-head">
               <div>
-                <h2 class="card-title">Breakdown Kategori → Area & Outlet</h2>
-                <p class="card-sub">Kategori terbanyak, area terdampak, dan Top 2 Outlet/GW</p>
+                <h2 class="card-title">Top 3 Kategori Dominan / 前三投诉类型</h2>
+                <p class="card-sub">Kategori komplain terbanyak, area terdampak, &amp; Top 2 Outlet/GW</p>
               </div>
+              <button type="button" class="btn btn-sm" onclick="openAllCategoriesModal()">Lihat Semua Kategori</button>
             </div>
             <div id="categoryBreakdownContainer" style="display:flex;flex-direction:column;gap:8px"></div>
           </div>
@@ -1025,6 +1026,20 @@ tr:hover td{background:#fafcfb}
       <button type="button" class="btn btn-sm" onclick="document.getElementById('allAreasModal').classList.remove('show')">✕ Tutup</button>
     </div>
     <div class="modal-body" id="allAreasModalBody"></div>
+  </div>
+</div>
+
+<!-- MODAL ALL CATEGORIES -->
+<div class="modal-backdrop" id="allCategoriesModal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <div style="font-weight:800;font-size:14px">Peringkat Lengkap Semua Kategori Komplain / 全部投诉类型排行</div>
+        <div style="font-size:11px;color:var(--muted)">Urutan dari komplain tertinggi hingga terendah, Area dominan, & Top 2 Outlet/GW penyumbang terbanyak</div>
+      </div>
+      <button type="button" class="btn btn-sm" onclick="document.getElementById('allCategoriesModal').classList.remove('show')">✕ Tutup</button>
+    </div>
+    <div class="modal-body" id="allCategoriesModalBody"></div>
   </div>
 </div>
 
@@ -3072,31 +3087,67 @@ function renderCategoryBreakdown(data, total) {
     const r = data[i];
     catMap.set(r.Kategori, (catMap.get(r.Kategori) || 0) + (Number(r.Count) || 0));
   }
-  const sorted = Array.from(catMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const sorted = Array.from(catMap.entries()).sort((a, b) => b[1] - a[1]);
   if (!sorted.length) {
     c.innerHTML = `<div style="text-align:center;color:var(--soft);padding:20px;font-size:12px">Belum ada data kategori.</div>`;
     return;
   }
-  c.innerHTML = sorted.map(([kat, cnt], idx) => {
+  const topVal = sorted[0][1] || 1;
+  c.innerHTML = sorted.slice(0, 3).map(([kat, cnt], idx) => {
+    const pct = total > 0 ? ((cnt / total) * 100).toFixed(1) : '0.0';
+    const w = Math.round((cnt / topVal) * 100);
     const areaM = new Map();
     for (let i = 0; i < data.length; i++) {
       const r = data[i];
       if (r.Kategori === kat && !isEmptyOrDummyArea(r.Area)) areaM.set(r.Area, (areaM.get(r.Area) || 0) + (Number(r.Count) || 0));
     }
     const topA = Array.from(areaM.entries()).sort((a, b) => b[1] - a[1])[0];
-    const outs = topA ? getTop2Outlets(data, r => r.Kategori === kat && r.Area === topA[0]) : [];
+    const outs = getTop2Outlets(data, r => r.Kategori === kat);
+    const outHtml = outs.length
+      ? outs.map(([o, oc]) => `<div class="sub-pill"><span>📍 ${escapeHtml(o)}</span><strong>${oc.toLocaleString()}</strong></div>`).join('')
+      : `<div style="font-size:11px;color:var(--soft)">Outlet/GW tidak terdata</div>`;
     return `
       <div class="rank-item">
         <div class="rank-top">
           <div style="display:flex;align-items:center;gap:8px"><span class="rank-num" style="background:var(--amber)">${idx+1}</span><strong>${escapeHtml(kat)}</strong></div>
-          <span><strong>${cnt.toLocaleString()}</strong> <span style="font-size:11px;color:var(--muted)">(${total>0?((cnt/total)*100).toFixed(1):'0.0'}%)</span></span>
+          <div><strong>${cnt.toLocaleString()}</strong> <span style="font-size:11px;color:var(--muted)">(${pct}%)</span></div>
         </div>
-        <div style="font-size:11.5px;color:var(--muted)">Area Tertinggi: <strong>${topA ? `${escapeHtml(topA[0])} (${topA[1].toLocaleString()})` : '-'}</strong></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-          ${outs.length ? outs.map(([o, oc]) => `<div class="sub-pill"><span>${escapeHtml(o)}</span><strong>${oc.toLocaleString()}</strong></div>`).join('') : `<div style="font-size:11px;color:var(--soft)">Outlet tidak terdata</div>`}
-        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:var(--amber)"></div></div>
+        <div style="font-size:11px;color:var(--muted)">Area Tertinggi: <strong>${topA ? `${escapeHtml(topA[0])} (${topA[1].toLocaleString()})` : '-'}</strong></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${outHtml}</div>
       </div>`;
   }).join('');
+}
+
+function openAllCategoriesModal() {
+  const body = document.getElementById('allCategoriesModalBody');
+  const catMap = new Map();
+  const areaByCat = new Map();
+  let total = 0;
+  for (let i = 0; i < lastFilteredData.length; i++) {
+    const r = lastFilteredData[i], c = Number(r.Count) || 0;
+    total += c;
+    catMap.set(r.Kategori, (catMap.get(r.Kategori) || 0) + c);
+    if (!isEmptyOrDummyArea(r.Area)) {
+      if (!areaByCat.has(r.Kategori)) areaByCat.set(r.Kategori, new Map());
+      const am = areaByCat.get(r.Kategori);
+      am.set(r.Area, (am.get(r.Area) || 0) + c);
+    }
+  }
+  const list = Array.from(catMap.entries()).sort((a, b) => b[1] - a[1]);
+  if (!list.length) {
+    body.innerHTML = `<div style="text-align:center;color:var(--soft);padding:20px">Tidak ada data Kategori.</div>`;
+  } else {
+    body.innerHTML = `<table><thead><tr><th>#</th><th>Kategori Komplain</th><th class="num">Total</th><th class="num">Kontribusi</th><th>Area Tertinggi</th><th>Top 2 Outlet / GW Kontributor</th></tr></thead><tbody>` +
+      list.map(([kat, cnt], i) => {
+        const am = areaByCat.get(kat);
+        const topA = am ? Array.from(am.entries()).sort((a, b) => b[1] - a[1])[0] : null;
+        const areaStr = topA ? `${escapeHtml(topA[0])} (${topA[1].toLocaleString()})` : '-';
+        const outs = getTop2Outlets(lastFilteredData, r => r.Kategori === kat).map(([o, oc]) => `${escapeHtml(o)} (${oc.toLocaleString()})`).join(', ') || '-';
+        return `<tr><td>${i+1}</td><td><strong>${escapeHtml(kat)}</strong></td><td class="num">${cnt.toLocaleString()}</td><td class="num">${total>0?((cnt/total)*100).toFixed(1):'0.0'}%</td><td>${areaStr}</td><td>${outs}</td></tr>`;
+      }).join('') + `</tbody></table>`;
+  }
+  document.getElementById('allCategoriesModal').classList.add('show');
 }
 
 function populateWeekComparisonOptions(data) {
