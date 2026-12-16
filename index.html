@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>J&T Cargo — E-Commerce Complaint & Efficiency Dashboard (Relay Edition)</title>
+<title>J&T Cargo — Performance E-Commerce Dashboard</title>
 <style>
 :root{
   --bg:#126437;--bg-deep:#0d4d2a;--surface:#ffffff;--surface-alt:#f8faf9;--ink:#0f172a;--muted:#64748b;--soft:#94a3b8;
@@ -182,8 +182,8 @@ tr:hover td{background:#fafcfb}
         <span class="jnt-hero-tag" style="margin-top:4px;font-size:9.5px;padding:2px 8px">Paket Besar Cari J&amp;T Cargo</span>
       </div>
       <div style="margin-top:2px">
-        <div class="brand-title" style="color:#fff;font-size:13px">E-Commerce Monitoring</div>
-        <div class="brand-sub" style="color:#bbf7d0;font-size:11px">电商投诉监控看板 • Relay Lite</div>
+        <div class="brand-title" style="color:#fff;font-size:13px">Performance E-Commerce</div>
+        <div class="brand-sub" style="color:#bbf7d0;font-size:11px">电商绩效监控看板</div>
       </div>
     </div>
     <nav class="nav-list">
@@ -198,6 +198,9 @@ tr:hover td{background:#fafcfb}
       </button>
       <button type="button" class="nav-btn" id="navPenaltyRate" onclick="switchView('penaltyRate')">
         <span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg></span><span>Denda per 10.000 / 万票罚款率</span>
+      </button>
+      <button type="button" class="nav-btn" id="navHqInsight" onclick="switchView('hqInsight')">
+        <span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span><span>HQ Insight &amp; Summary / 总结洞察</span>
       </button>
     </nav>
     <div class="sidebar-foot">
@@ -832,6 +835,147 @@ tr:hover td{background:#fafcfb}
             </table>
           </div>
         </div>
+      <!-- VIEW 5: HQ INSIGHT & SUMMARY -->
+      <section id="viewHqInsight" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+        <!-- Control Bar Periode & Aksi Salin -->
+        <div class="card" style="padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <div style="font-weight:800;font-size:13.5px">Ringkasan Eksekutif &amp; Service Improvement HQ / <span style="color:var(--brand)">管理层总结与改进洞察</span></div>
+            <div style="font-size:11.5px;color:var(--muted)" id="hqPeriodInfoText">Menggabungkan Tren Komplain, Rate Efisiensi (Target ≥ 75%), Komplain/10.000, &amp; Denda/10.000</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <select id="hqPeriodSelect" class="btn btn-sm" onchange="renderHqInsightView()">
+              <option value="wow">Perbandingan: Minggu Terbaru vs Minggu Lalu (WoW)</option>
+              <option value="mom">Perbandingan: Bulan Terbaru vs Bulan Lalu (MoM)</option>
+              <option value="filter">Sesuai Filter Tanggal Aktif (vs Periode Sebelumnya)</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-primary" onclick="copyHqSummaryText()">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Salin Ringkasan Rapat
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Pilar Executive Scorecard -->
+        <div class="grid-kpi-4">
+          <div class="card">
+            <div class="kpi-label"><span>1. Total Komplain</span><span class="badge badge-neutral" id="hqCompDelta">-</span></div>
+            <div class="kpi-val" id="hqKpiComp">0</div>
+            <div class="kpi-sub" id="hqKpiCompSub">-</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label"><span>2. Rate Efisiensi (Target ≥ 75%)</span><span class="badge badge-neutral" id="hqEffBadge">-</span></div>
+            <div class="kpi-val" id="hqKpiEff">0.0%</div>
+            <div class="kpi-sub" id="hqKpiEffSub">Gap ke target: -</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label"><span>3. Komplain / 10.000 AWB</span><span class="badge badge-neutral" id="hqCrDelta">-</span></div>
+            <div class="kpi-val" id="hqKpiCr">0.00</div>
+            <div class="kpi-sub" id="hqKpiCrSub">-</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label"><span>4. Denda / 10.000 &amp; Nominal</span><span class="badge badge-neutral" id="hqPrDelta">-</span></div>
+            <div class="kpi-val" style="color:var(--rose)" id="hqKpiPr">0.00</div>
+            <div class="kpi-sub" id="hqKpiPrSub">Rp 0</div>
+          </div>
+        </div>
+
+        <!-- Insight Otomatis HQ -->
+        <div class="card" style="background:linear-gradient(135deg,#f0fdf4 0%,#ffffff 100%);border-color:#bbf7d0">
+          <div class="card-head" style="margin-bottom:8px">
+            <div>
+              <h2 class="card-title" style="color:var(--brand)">Poin Insight &amp; Rekomendasi Aksi HQ / 总部改进建议</h2>
+              <p class="card-sub">Kesimpulan otomatis dari perubahan Komplain/10k, Rate Efisiensi vs 75%, dan Denda/10k</p>
+            </div>
+            <span class="badge badge-ok" id="hqFocusTag">Auto-Insight</span>
+          </div>
+          <div id="hqAutoBullets" class="grid-2" style="gap:10px"></div>
+        </div>
+
+        <!-- Area Membaik vs Area Menurun (Komplain/10k & Denda/10k + Efisiensi) -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" style="color:var(--rose)">Area Perlu Perhatian (Memburuk) / 恶化重点代理区</h2>
+                <p class="card-sub">Kenaikan Komplain/10.000 atau Denda/10.000 terbesar dibanding periode sebelumnya</p>
+              </div>
+              <span class="badge badge-bad">Wajib Review</span>
+            </div>
+            <div id="hqWorseningList" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" style="color:var(--brand)">Area Terbaik Perbaikan (Membaik) / 改善显著代理区</h2>
+                <p class="card-sub">Penurunan Komplain/10.000 atau Denda/10.000 terbesar dibanding periode sebelumnya</p>
+              </div>
+              <span class="badge badge-ok">Best Practice</span>
+            </div>
+            <div id="hqImprovingList" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+        </div>
+
+        <!-- Pemisahan Beban Denda & Top Masalah -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Beban Denda: HQ vs Gateway vs Outlet / 罚款责任分布</h2>
+                <p class="card-sub">Distribusi nominal denda &amp; Top 5 Penanggung Jawab tertinggi</p>
+              </div>
+            </div>
+            <div id="hqLiabilityBreakdown" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Top Akar Masalah (Komplain &amp; Denda) / 核心问题归因</h2>
+                <p class="card-sub">Kategori komplain terbanyak &amp; jenis kesalahan denda nominal tertinggi</p>
+              </div>
+            </div>
+            <div id="hqRootCauseBreakdown" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+        </div>
+
+        <!-- Matriks Performa Gabungan Semua Area -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Matriks Performa Gabungan Semua Area / 全区综合表现矩阵</h2>
+              <p class="card-sub" id="hqMatrixMeta">0 area • Klik header kolom untuk mengurutkan prioritas perbaikan</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <select id="hqMatrixFilterStatus" class="btn btn-sm" onchange="renderHqMatrixTable()">
+                <option value="all">Semua Status Area</option>
+                <option value="KRITIS">Hanya Status: KRITIS</option>
+                <option value="WASPADA">Hanya Status: WASPADA</option>
+                <option value="MEMBAIK">Hanya Status: BAIK / MEMBAIK</option>
+              </select>
+              <input type="text" id="hqMatrixSearchInput" class="dd-search" style="width:200px;margin:0" placeholder="Cari area..." oninput="renderHqMatrixTable()">
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:460px;overflow-y:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th class="sortable" onclick="sortHqMatrix('area')">Area ↕</th>
+                  <th>Status</th>
+                  <th class="sortable num" onclick="sortHqMatrix('comp')">Komplain ↕</th>
+                  <th class="sortable num" onclick="sortHqMatrix('effRate')">Efisiensi (≥75%) ↕</th>
+                  <th class="sortable num" onclick="sortHqMatrix('cr')">Komplain / 10k ↕</th>
+                  <th class="sortable num" onclick="sortHqMatrix('crDelta')">Δ Komplain/10k ↕</th>
+                  <th class="sortable num" onclick="sortHqMatrix('pr')">Denda / 10k ↕</th>
+                  <th class="sortable num" onclick="sortHqMatrix('prDelta')">Δ Denda/10k ↕</th>
+                  <th class="sortable num" onclick="sortHqMatrix('nom')">Nominal Denda ↕</th>
+                  <th>Fokus Perbaikan</th>
+                </tr>
+              </thead>
+              <tbody id="hqMatrixTableBody"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -1156,11 +1300,11 @@ function getPreviousMonthRange(startStr, endStr, maxDateStr) {
 // ============================================================================
 function switchView(view) {
   currentActiveView = view;
-  ['viewDashboard', 'viewEfficiency', 'viewComplaintRate', 'viewPenaltyRate'].forEach(id => {
+  ['viewDashboard', 'viewEfficiency', 'viewComplaintRate', 'viewPenaltyRate', 'viewHqInsight'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   });
-  ['navDashboard', 'navEfficiency', 'navComplaintRate', 'navPenaltyRate'].forEach(id => {
+  ['navDashboard', 'navEfficiency', 'navComplaintRate', 'navPenaltyRate', 'navHqInsight'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('active');
   });
@@ -1194,6 +1338,14 @@ function switchView(view) {
     document.getElementById('pageSubtitle').textContent = '万票罚款率 • Pembagian pembebanan & nominal denda per 10.000 tiket ditangani (Filter Tab 3 + Volume Tab 4)';
     filterBar.classList.add('hidden');
     penFilterBar.classList.remove('hidden');
+  } else if (view === 'hqInsight') {
+    document.getElementById('viewHqInsight').classList.remove('hidden');
+    document.getElementById('navHqInsight').classList.add('active');
+    document.getElementById('pageTitle').textContent = 'HQ Insight & Executive Summary / 管理层总结与改进洞察';
+    document.getElementById('pageSubtitle').textContent = '管理层总览 • Ringkasan lintas 4 data: perubahan area membaik vs menurun, target efisiensi 75%, & fokus perbaikan HQ';
+    filterBar.classList.add('hidden');
+    penFilterBar.classList.add('hidden');
+    renderHqInsightView();
   }
   document.getElementById('sidebar').classList.remove('open');
 }
@@ -3309,6 +3461,485 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
 }
 
 // ============================================================================
+// VIEW 5: HQ INSIGHT & EXECUTIVE SUMMARY (GABUNGAN 4 DATA)
+// ============================================================================
+let hqMatrixRowsCache = [];
+let hqMatrixSortKey = 'priority';
+let hqMatrixSortDir = 'desc';
+let hqLatestSummaryText = '';
+
+function splitEffRowLocal(r) {
+  const cnt = Number(r.Count) || 0;
+  const yc = Number(r.YesCount) || 0;
+  const nc = Number(r.NoCount) || 0;
+  if (yc > 0 || nc > 0) return { total: cnt || (yc + nc), yes: yc, no: nc };
+  if (r.EfisiensiStatus === 'Yes') return { total: cnt || 1, yes: cnt || 1, no: 0 };
+  if (r.EfisiensiStatus === 'No') return { total: cnt || 1, yes: 0, no: cnt || 1 };
+  return { total: cnt, yes: 0, no: 0 };
+}
+
+function resolveHqPeriods(mode) {
+  const allDates = [];
+  for (let i = 0; i < globalData.length; i++) if (globalData[i].Tanggal) allDates.push(globalData[i].Tanggal);
+  for (let i = 0; i < penaltySheetData.length; i++) if (penaltySheetData[i].Tanggal) allDates.push(penaltySheetData[i].Tanggal);
+  for (let i = 0; i < volumeSheetData.length; i++) if (volumeSheetData[i].Tanggal) allDates.push(volumeSheetData[i].Tanggal);
+
+  if (mode === 'filter') {
+    const sDate = document.getElementById('startDate')?.value || '';
+    const eDate = document.getElementById('endDate')?.value || '';
+    const maxD = getMaxDateFromArrays(globalData, efficiencySheetData) || '2026-12-31';
+    const { prevStart, prevEnd } = getPreviousMonthRange(sDate, eDate, maxD);
+    const curLabel = (sDate || eDate) ? `${sDate || 'Awal'} s/d ${eDate || 'Akhir'}` : 'Semua Tanggal';
+    const prevLabel = (prevStart || prevEnd) ? `${prevStart || ''} s/d ${prevEnd || ''}` : 'Bulan Sebelumnya';
+    return { curStart: sDate, curEnd: eDate, prevStart: prevStart || '', prevEnd: prevEnd || '', curLabel, prevLabel };
+  }
+
+  if (mode === 'mom') {
+    const mSet = new Set();
+    for (let i = 0; i < globalData.length; i++) if (globalData[i].Tanggal) mSet.add(globalData[i].Tanggal.slice(0, 7));
+    const months = Array.from(mSet).sort();
+    if (months.length >= 2) {
+      const curM = months[months.length - 1];
+      const prevM = months[months.length - 2];
+      return {
+        curStart: curM + '-01', curEnd: curM + '-31',
+        prevStart: prevM + '-01', prevEnd: prevM + '-31',
+        curLabel: curM, prevLabel: prevM
+      };
+    }
+  }
+
+  // Default: WoW (Minggu Terbaru vs Minggu Lalu berdasarkan data volume & komplain agar 4 pilar sebanding)
+  const wMap = new Map();
+  const baseForWeeks = volumeSheetData.length > 0 ? volumeSheetData : globalData;
+  for (let i = 0; i < baseForWeeks.length; i++) {
+    const d = baseForWeeks[i].Tanggal;
+    if (!d) continue;
+    const wm = getWeekMeta(d);
+    if (!wMap.has(wm.key)) wMap.set(wm.key, { key: wm.key, weekNo: wm.weekNo, minD: d, maxD: d });
+    const entry = wMap.get(wm.key);
+    if (d < entry.minD) entry.minD = d;
+    if (d > entry.maxD) entry.maxD = d;
+  }
+  const weeks = Array.from(wMap.values()).sort((a, b) => a.key.localeCompare(b.key));
+  if (weeks.length >= 2) {
+    const cw = weeks[weeks.length - 1];
+    const pw = weeks[weeks.length - 2];
+    return {
+      curStart: cw.minD, curEnd: cw.maxD,
+      prevStart: pw.minD, prevEnd: pw.maxD,
+      curLabel: `W${cw.weekNo} (${cw.minD} s/d ${cw.maxD})`,
+      prevLabel: `W${pw.weekNo} (${pw.minD} s/d ${pw.maxD})`
+    };
+  }
+  return { curStart: '', curEnd: '', prevStart: '', prevEnd: '', curLabel: 'Semua Data', prevLabel: '-' };
+}
+
+function computeHqPeriodSnapshot(sDate, eDate) {
+  const effBase = efficiencySheetData.length > 0 ? efficiencySheetData : globalData;
+  let totalComp = 0, totalYes = 0, totalNo = 0, totalPemb = 0, totalNom = 0;
+  const areaComp = new Map();
+  const areaEff = new Map();
+  const areaPen = new Map();
+  const katMap = new Map();
+  const outletFail = new Map();
+  const l1Map = new Map();
+  const pjMap = new Map();
+  const liabGroup = { HQ: 0, Gateway: 0, Outlet: 0 };
+
+  for (let i = 0; i < globalData.length; i++) {
+    const r = globalData[i];
+    if (sDate && r.Tanggal < sDate) continue;
+    if (eDate && r.Tanggal > eDate) continue;
+    const cnt = Number(r.Count) || 0;
+    totalComp += cnt;
+    if (!isEmptyOrDummyArea(r.Area)) {
+      areaComp.set(r.Area, (areaComp.get(r.Area) || 0) + cnt);
+    }
+    const kat = normalizeKategoriName(r.Kategori, 'Lainnya 其他');
+    katMap.set(kat, (katMap.get(kat) || 0) + cnt);
+  }
+
+  for (let i = 0; i < effBase.length; i++) {
+    const r = effBase[i];
+    if (sDate && r.Tanggal < sDate) continue;
+    if (eDate && r.Tanggal > eDate) continue;
+    const sp = splitEffRowLocal(r);
+    totalYes += sp.yes;
+    totalNo += sp.no;
+    if (!isEmptyOrDummyArea(r.Area)) {
+      if (!areaEff.has(r.Area)) areaEff.set(r.Area, { yes: 0, no: 0, total: 0 });
+      const ae = areaEff.get(r.Area);
+      ae.yes += sp.yes; ae.no += sp.no; ae.total += sp.total;
+    }
+    if (sp.no > 0 && !isBlankOutletName(r.OutletGW)) {
+      const o = cleanBlankText(r.OutletGW);
+      if (!outletFail.has(o)) outletFail.set(o, { area: r.Area, fail: 0 });
+      outletFail.get(o).fail += sp.no;
+    }
+  }
+
+  for (let i = 0; i < penaltySheetData.length; i++) {
+    const r = penaltySheetData[i];
+    if (sDate && r.Tanggal < sDate) continue;
+    if (eDate && r.Tanggal > eDate) continue;
+    const pb = Number(r.Pembagian) || 0;
+    const nm = Number(r.Nominal) || 0;
+    totalPemb += pb;
+    totalNom += nm;
+    if (!isEmptyOrDummyArea(r.Area)) {
+      if (!areaPen.has(r.Area)) areaPen.set(r.Area, { pemb: 0, nom: 0 });
+      const ap = areaPen.get(r.Area);
+      ap.pemb += pb; ap.nom += nm;
+    }
+    const l1 = cleanBlankText(r.Level1) || 'Lainnya 其他';
+    if (!l1Map.has(l1)) l1Map.set(l1, { pemb: 0, nom: 0 });
+    l1Map.get(l1).pemb += pb;
+    l1Map.get(l1).nom += nm;
+
+    const pj = cleanBlankText(r.PenanggungJawab) || 'Unknown';
+    if (!pjMap.has(pj)) pjMap.set(pj, { area: r.Area, pemb: 0, nom: 0 });
+    pjMap.get(pj).pemb += pb;
+    pjMap.get(pj).nom += nm;
+
+    const pjUp = pj.toUpperCase();
+    if (pjUp === 'HQ' || pj.includes('仲裁') || (r.Area && r.Area.toUpperCase() === 'HQ')) {
+      liabGroup.HQ += nm;
+    } else if (pjUp.startsWith('GW-') || pjUp.includes('GATEWAY') || pjUp.includes('TRANSIT')) {
+      liabGroup.Gateway += nm;
+    } else {
+      liabGroup.Outlet += nm;
+    }
+  }
+
+  const volRes = computeVolumeDenominator(sDate, eDate, null, null, r => r.Area);
+  const totalVol = volRes.totalVol;
+  const effDen = totalYes + totalNo;
+  const effRate = effDen > 0 ? (totalYes / effDen) * 100 : 0;
+  const cr = totalVol > 0 ? (totalComp / totalVol) * 10000 : 0;
+  const pr = totalVol > 0 ? (totalPemb / totalVol) * 10000 : 0;
+
+  return {
+    totalComp, totalYes, totalNo, effRate, totalPemb, totalNom, totalVol, cr, pr,
+    areaComp, areaEff, areaPen, areaVol: volRes.map, katMap, outletFail, l1Map, pjMap, liabGroup
+  };
+}
+
+function renderHqInsightView() {
+  const viewEl = document.getElementById('viewHqInsight');
+  if (!viewEl) return;
+  if (!globalData.length && !penaltySheetData.length) return;
+
+  const mode = document.getElementById('hqPeriodSelect')?.value || 'wow';
+  const per = resolveHqPeriods(mode);
+  const infoEl = document.getElementById('hqPeriodInfoText');
+  if (infoEl) {
+    infoEl.innerHTML = `Periode Aktif: <strong style="color:var(--brand)">${escapeHtml(per.curLabel)}</strong> • Pembanding: <strong>${escapeHtml(per.prevLabel)}</strong>`;
+  }
+
+  const cur = computeHqPeriodSnapshot(per.curStart, per.curEnd);
+  const hasPrev = !!(per.prevStart || per.prevEnd);
+  const prev = hasPrev ? computeHqPeriodSnapshot(per.prevStart, per.prevEnd) : null;
+
+  // 1. 4 Pilar Scorecard
+  document.getElementById('hqKpiComp').textContent = Math.round(cur.totalComp).toLocaleString();
+  document.getElementById('hqKpiCompSub').textContent = `Volume ditangani: ${Math.round(cur.totalVol).toLocaleString()} tiket`;
+  const cDeltaEl = document.getElementById('hqCompDelta');
+  if (prev && prev.totalComp > 0) {
+    const pct = ((cur.totalComp - prev.totalComp) / prev.totalComp) * 100;
+    cDeltaEl.textContent = `${pct >= 0 ? '▲ +' : '▼ '}${pct.toFixed(1)}%`;
+    cDeltaEl.className = `badge ${pct > 0 ? 'badge-bad' : 'badge-ok'}`;
+  } else { cDeltaEl.textContent = '-'; cDeltaEl.className = 'badge badge-neutral'; }
+
+  document.getElementById('hqKpiEff').textContent = `${cur.effRate.toFixed(2)}%`;
+  document.getElementById('hqKpiEff').style.color = cur.effRate >= 75 ? 'var(--brand)' : 'var(--rose)';
+  const gap75 = cur.effRate - 75;
+  const effPrevDiff = (prev && (prev.totalYes + prev.totalNo) > 0) ? (cur.effRate - prev.effRate) : null;
+  document.getElementById('hqKpiEffSub').textContent = `Gap ke target 75%: ${gap75 >= 0 ? '+' : ''}${gap75.toFixed(2)}%${effPrevDiff !== null ? ` (${effPrevDiff >= 0 ? '▲ +' : '▼ '}${effPrevDiff.toFixed(2)}%)` : ''}`;
+  const effBadge = document.getElementById('hqEffBadge');
+  effBadge.textContent = cur.effRate >= 75 ? 'Tercapai ≥75%' : 'Di Bawah 75%';
+  effBadge.className = `badge ${cur.effRate >= 75 ? 'badge-ok' : 'badge-bad'}`;
+
+  document.getElementById('hqKpiCr').textContent = cur.cr.toFixed(2);
+  document.getElementById('hqKpiCrSub').textContent = prev && prev.cr > 0 ? `Periode lalu: ${prev.cr.toFixed(2)} / 10k` : 'per 10.000 paket';
+  const crDeltaEl = document.getElementById('hqCrDelta');
+  if (prev && prev.cr > 0) {
+    const d = cur.cr - prev.cr;
+    crDeltaEl.textContent = `${d >= 0 ? '▲ +' : '▼ '}${d.toFixed(2)}`;
+    crDeltaEl.className = `badge ${d > 0 ? 'badge-bad' : 'badge-ok'}`;
+  } else { crDeltaEl.textContent = '-'; crDeltaEl.className = 'badge badge-neutral'; }
+
+  document.getElementById('hqKpiPr').textContent = cur.pr.toFixed(2);
+  document.getElementById('hqKpiPrSub').textContent = `Total denda: ${fmtRupiah(cur.totalNom)}`;
+  const prDeltaEl = document.getElementById('hqPrDelta');
+  if (prev && prev.pr > 0) {
+    const d = cur.pr - prev.pr;
+    prDeltaEl.textContent = `${d >= 0 ? '▲ +' : '▼ '}${d.toFixed(2)}`;
+    prDeltaEl.className = `badge ${d > 0 ? 'badge-bad' : 'badge-ok'}`;
+  } else { prDeltaEl.textContent = '-'; prDeltaEl.className = 'badge badge-neutral'; }
+
+  // 2. Build Matrix per Area (gabungkan semua area aktif)
+  const areaNames = new Set([
+    ...cur.areaComp.keys(), ...cur.areaEff.keys(), ...cur.areaPen.keys(), ...cur.areaVol.keys()
+  ]);
+  const matrixRows = [];
+  areaNames.forEach(area => {
+    if (isEmptyOrDummyArea(area)) return;
+    const comp = cur.areaComp.get(area) || 0;
+    const ae = cur.areaEff.get(area) || { yes: 0, no: 0, total: 0 };
+    const ap = cur.areaPen.get(area) || { pemb: 0, nom: 0 };
+    const vol = cur.areaVol.get(area) || 0;
+    if (comp === 0 && ap.pemb === 0 && vol === 0) return;
+
+    const effDen = ae.yes + ae.no;
+    const effRate = effDen > 0 ? (ae.yes / effDen) * 100 : null;
+    const cr = vol > 0 ? (comp / vol) * 10000 : null;
+    const pr = vol > 0 ? (ap.pemb / vol) * 10000 : null;
+
+    let crDelta = null, prDelta = null, effDelta = null;
+    if (prev) {
+      const pVol = prev.areaVol.get(area) || 0;
+      const pComp = prev.areaComp.get(area) || 0;
+      const pPen = prev.areaPen.get(area) || { pemb: 0, nom: 0 };
+      const pEff = prev.areaEff.get(area) || { yes: 0, no: 0 };
+      if (cr !== null && pVol > 0) crDelta = cr - ((pComp / pVol) * 10000);
+      if (pr !== null && pVol > 0) prDelta = pr - ((pPen.pemb / pVol) * 10000);
+      if (effRate !== null && (pEff.yes + pEff.no) > 0) effDelta = effRate - ((pEff.yes / (pEff.yes + pEff.no)) * 100);
+    }
+
+    // Klasifikasi Status Area & Fokus Perbaikan otomatis
+    const isEffLow = effRate !== null && effRate < 75;
+    const isCrWorse = crDelta !== null && crDelta > 1.5;
+    const isPrWorse = prDelta !== null && prDelta > 0.8;
+    const isHighCr = cr !== null && cur.cr > 0 && cr > cur.cr * 1.4;
+    let status = 'MEMBAIK';
+    if ((isEffLow && (isCrWorse || isPrWorse || isHighCr)) || ((crDelta || 0) > 5) || ((prDelta || 0) > 3)) {
+      status = 'KRITIS';
+    } else if (isEffLow || isCrWorse || isPrWorse || isHighCr) {
+      status = 'WASPADA';
+    }
+
+    const focusParts = [];
+    if (effRate !== null && effRate < 75) focusParts.push(`Efisiensi <75% (${effRate.toFixed(1)}%)`);
+    if (crDelta !== null && crDelta > 1.5) focusParts.push(`Komplain/10k +${crDelta.toFixed(1)}`);
+    if (prDelta !== null && prDelta > 0.8) focusParts.push(`Denda/10k +${prDelta.toFixed(1)}`);
+    if (!focusParts.length) {
+      if ((crDelta !== null && crDelta < -1) || (prDelta !== null && prDelta < -0.5)) focusParts.push('Tren membaik');
+      else focusParts.push('Stabil');
+    }
+
+    // Skor prioritas untuk urutan default (makin tinggi = makin mendesak)
+    const priority = (status === 'KRITIS' ? 10000 : status === 'WASPADA' ? 1000 : 0)
+      + Math.max(0, crDelta || 0) * 15
+      + Math.max(0, prDelta || 0) * 25
+      + (effRate !== null && effRate < 75 ? (75 - effRate) * 4 : 0)
+      + (ap.nom / 1e8);
+
+    matrixRows.push({
+      area, status, comp, vol, effRate, effDelta, cr, crDelta, pr, prDelta, nom: ap.nom, pemb: ap.pemb,
+      focus: focusParts.join(' • '), priority
+    });
+  });
+  hqMatrixRowsCache = matrixRows;
+
+  // 3. Area Memburuk vs Membaik (berdasarkan kenaikan/penurunan Komplain/10k & Denda/10k pada area ber-volume memadai)
+  const validDeltaRows = matrixRows.filter(r => r.vol >= 500 && (r.crDelta !== null || r.prDelta !== null));
+  const worsening = validDeltaRows
+    .filter(r => (r.crDelta || 0) > 0.2 || (r.prDelta || 0) > 0.2)
+    .sort((a, b) => (Math.max(0, b.crDelta || 0) + Math.max(0, b.prDelta || 0) * 2) - (Math.max(0, a.crDelta || 0) + Math.max(0, a.prDelta || 0) * 2))
+    .slice(0, 5);
+  const improving = validDeltaRows
+    .filter(r => (r.crDelta || 0) < -0.2 || (r.prDelta || 0) < -0.2)
+    .sort((a, b) => ((a.crDelta || 0) + (a.prDelta || 0) * 2) - ((b.crDelta || 0) + (b.prDelta || 0) * 2))
+    .slice(0, 5);
+
+  const wBox = document.getElementById('hqWorseningList');
+  wBox.innerHTML = worsening.length ? worsening.map((r, idx) => `
+    <div class="rank-item">
+      <div class="rank-top">
+        <div style="display:flex;align-items:center;gap:8px"><span class="rank-num" style="background:var(--rose)">#${idx+1}</span><strong>${escapeHtml(r.area)}</strong></div>
+        <span class="badge badge-bad">${r.effRate !== null ? `Eff ${r.effRate.toFixed(1)}%` : 'Eff -'}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11.5px">
+        <div class="sub-pill"><span>Komplain/10k: <strong>${r.cr !== null ? r.cr.toFixed(2) : '-'}</strong></span><strong style="color:${(r.crDelta||0)>0?'var(--rose)':'var(--brand)'}">${r.crDelta !== null ? `${r.crDelta>=0?'+':''}${r.crDelta.toFixed(2)}` : '-'}</strong></div>
+        <div class="sub-pill"><span>Denda/10k: <strong>${r.pr !== null ? r.pr.toFixed(2) : '-'}</strong></span><strong style="color:${(r.prDelta||0)>0?'var(--rose)':'var(--brand)'}">${r.prDelta !== null ? `${r.prDelta>=0?'+':''}${r.prDelta.toFixed(2)}` : '-'}</strong></div>
+      </div>
+    </div>`).join('') : `<div style="text-align:center;color:var(--soft);padding:20px;font-size:12px">Belum ada area dengan lonjakan Komplain/10k atau Denda/10k dibanding periode pembanding.</div>`;
+
+  const iBox = document.getElementById('hqImprovingList');
+  iBox.innerHTML = improving.length ? improving.map((r, idx) => `
+    <div class="rank-item">
+      <div class="rank-top">
+        <div style="display:flex;align-items:center;gap:8px"><span class="rank-num" style="background:var(--brand)">#${idx+1}</span><strong>${escapeHtml(r.area)}</strong></div>
+        <span class="badge badge-ok">${r.effRate !== null ? `Eff ${r.effRate.toFixed(1)}%` : 'Eff -'}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11.5px">
+        <div class="sub-pill"><span>Komplain/10k: <strong>${r.cr !== null ? r.cr.toFixed(2) : '-'}</strong></span><strong style="color:${(r.crDelta||0)<=0?'var(--brand)':'var(--rose)'}">${r.crDelta !== null ? `${r.crDelta>=0?'+':''}${r.crDelta.toFixed(2)}` : '-'}</strong></div>
+        <div class="sub-pill"><span>Denda/10k: <strong>${r.pr !== null ? r.pr.toFixed(2) : '-'}</strong></span><strong style="color:${(r.prDelta||0)<=0?'var(--brand)':'var(--rose)'}">${r.prDelta !== null ? `${r.prDelta>=0?'+':''}${r.prDelta.toFixed(2)}` : '-'}</strong></div>
+      </div>
+    </div>`).join('') : `<div style="text-align:center;color:var(--soft);padding:20px;font-size:12px">Belum ada pembanding penurunan signifikan pada periode ini.</div>`;
+
+  // 4. Beban Denda (HQ vs Gateway vs Outlet) & Top Akar Masalah
+  const liabTotal = cur.liabGroup.HQ + cur.liabGroup.Gateway + cur.liabGroup.Outlet;
+  const topPJs = Array.from(cur.pjMap.entries()).sort((a, b) => b[1].nom - a[1].nom).slice(0, 5);
+  document.getElementById('hqLiabilityBreakdown').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px">
+      ${[
+        ['HQ / 仲裁', cur.liabGroup.HQ, '#0f172a'],
+        ['Gateway (GW)', cur.liabGroup.Gateway, '#d97706'],
+        ['Outlet', cur.liabGroup.Outlet, '#dc2626']
+      ].map(([lbl, val, col]) => {
+        const pct = liabTotal > 0 ? (val / liabTotal) * 100 : 0;
+        return `<div class="sub-pill" style="flex-direction:column;align-items:flex-start;gap:2px">
+          <span style="font-size:10.5px;color:var(--muted)">${lbl}</span>
+          <strong style="font-size:12.5px;color:${col}">${fmtRupiah(val)}</strong>
+          <span style="font-size:10.5px;color:var(--soft)">${pct.toFixed(1)}% dari total</span>
+        </div>`;
+      }).join('')}
+    </div>
+    ${topPJs.length ? topPJs.map(([pj, st], i) => `
+      <div class="sub-pill">
+        <span><strong>#${i+1} ${escapeHtml(pj)}</strong> <span style="color:var(--soft)">(${escapeHtml(st.area)})</span></span>
+        <span>${st.pemb.toLocaleString('id-ID', { maximumFractionDigits: 1 })} resi • <strong style="color:var(--rose)">${fmtRupiah(st.nom)}</strong></span>
+      </div>`).join('') : `<div style="color:var(--soft);font-size:12px">Belum ada data penanggung jawab denda pada periode ini.</div>`}
+  `;
+
+  const topKats = Array.from(cur.katMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const topL1s = Array.from(cur.l1Map.entries()).sort((a, b) => b[1].nom - a[1].nom).slice(0, 3);
+  document.getElementById('hqRootCauseBreakdown').innerHTML = `
+    <div style="font-size:11px;font-weight:700;color:var(--muted)">Top 3 Kategori Komplain:</div>
+    ${topKats.length ? topKats.map(([k, v], i) => {
+      const p = cur.totalComp > 0 ? (v / cur.totalComp) * 100 : 0;
+      return `<div class="sub-pill"><span><strong>#${i+1} ${escapeHtml(k)}</strong></span><span><strong>${v.toLocaleString()}</strong> (${p.toFixed(1)}%)</span></div>`;
+    }).join('') : `<div style="font-size:11.5px;color:var(--soft)">Belum ada data komplain.</div>`}
+    <div style="font-size:11px;font-weight:700;color:var(--muted);margin-top:4px">Top 3 Penyebab Denda (Nominal):</div>
+    ${topL1s.length ? topL1s.map(([l, st], i) => {
+      const p = cur.totalNom > 0 ? (st.nom / cur.totalNom) * 100 : 0;
+      return `<div class="sub-pill"><span><strong>#${i+1} ${escapeHtml(l)}</strong></span><span><strong style="color:var(--rose)">${fmtRupiah(st.nom)}</strong> (${p.toFixed(1)}%)</span></div>`;
+    }).join('') : `<div style="font-size:11.5px;color:var(--soft)">Belum ada data denda.</div>`}
+  `;
+
+  // 5. Auto-Insight & Rekomendasi HQ (ID & 中文 singkat)
+  const kritCount = matrixRows.filter(r => r.status === 'KRITIS').length;
+  const topFailOutlets = Array.from(cur.outletFail.entries()).sort((a, b) => b[1].fail - a[1].fail).slice(0, 3);
+  const topKat = topKats[0];
+  const topL1 = topL1s[0];
+  const bullets = [];
+  bullets.push({
+    tone: cur.effRate >= 75 ? 'ok' : 'bad',
+    title: '1. Status Efisiensi vs Target 75% / 处理效率达成情况',
+    body: cur.effRate >= 75
+      ? `Rate efisiensi mencapai <strong>${cur.effRate.toFixed(2)}%</strong> (memenuhi target ≥ 75%). Fokuskan pemeliharaan SLA di area yang masih di bawah 75%.`
+      : `Rate efisiensi baru <strong>${cur.effRate.toFixed(2)}%</strong> (kurang <strong>${(75 - cur.effRate).toFixed(2)}%</strong> dari target 75%). Prioritaskan tindak lanjut outlet gagal tertinggi: ${topFailOutlets.map(([o, s]) => `<strong>${escapeHtml(o)}</strong> (${s.fail.toLocaleString()} gagal)`).join(', ') || '-'}.`
+  });
+  bullets.push({
+    tone: worsening.length ? 'bad' : 'ok',
+    title: '2. Pergerakan Komplain & Denda / 10.000 (Memburuk vs Membaik)',
+    body: `${worsening.length ? `Area paling memburuk: <strong>${worsening.slice(0, 3).map(r => escapeHtml(r.area)).join(', ')}</strong>.` : 'Tidak ada lonjakan signifikan.'} ${improving.length ? `Area perbaikan terbaik: <strong style="color:var(--brand)">${improving.slice(0, 3).map(r => escapeHtml(r.area)).join(', ')}</strong>.` : ''}`
+  });
+  bullets.push({
+    tone: 'warn',
+    title: '3. Sumber Kerugian Denda Terbesar / 罚款主因与责任分布',
+    body: `Penyebab denda terbesar adalah <strong>${topL1 ? escapeHtml(topL1[0]) : '-'}</strong> (${topL1 ? fmtRupiah(topL1[1].nom) : 'Rp 0'}). Beban Gateway & Outlet mencapai <strong>${fmtRupiah(cur.liabGroup.Gateway + cur.liabGroup.Outlet)}</strong> (${liabTotal > 0 ? (((cur.liabGroup.Gateway + cur.liabGroup.Outlet) / liabTotal) * 100).toFixed(1) : '0.0'}% dari total denda).`
+  });
+  bullets.push({
+    tone: kritCount > 0 ? 'bad' : 'ok',
+    title: '4. Prioritas Aksi Service Improvement HQ / 总部优先改进动作',
+    body: `Terdapat <strong>${kritCount} area berstatus KRITIS</strong>. Kategori komplain terbanyak adalah <strong>${topKat ? escapeHtml(topKat[0]) : '-'}</strong> (${topKat ? topKat[1].toLocaleString() : 0}) — audit proses transit/packing di Gateway & Outlet prioritas pada tabel matriks di bawah.`
+  });
+
+  document.getElementById('hqAutoBullets').innerHTML = bullets.map(b => {
+    const bg = b.tone === 'ok' ? '#ecfdf5' : b.tone === 'warn' ? '#fffbeb' : '#fef2f2';
+    const bd = b.tone === 'ok' ? '#bbf7d0' : b.tone === 'warn' ? '#fde68a' : '#fecaca';
+    return `<div style="padding:10px 12px;border-radius:10px;background:${bg};border:1px solid ${bd}">
+      <div style="font-weight:800;font-size:12px;margin-bottom:4px">${b.title}</div>
+      <div style="font-size:11.5px;line-height:1.45;color:var(--ink)">${b.body}</div>
+    </div>`;
+  }).join('');
+
+  // Simpan teks ringkasan siap salin untuk rapat HQ
+  hqLatestSummaryText = [
+    `[Ringkasan E-Commerce HQ J&T Cargo | ${per.curLabel}]`,
+    `• Total Komplain: ${Math.round(cur.totalComp).toLocaleString()} | Volume Ditangani: ${Math.round(cur.totalVol).toLocaleString()}`,
+    `• Rate Efisiensi: ${cur.effRate.toFixed(2)}% (Target >= 75%, Gap ${gap75 >= 0 ? '+' : ''}${gap75.toFixed(2)}%)`,
+    `• Komplain / 10.000: ${cur.cr.toFixed(2)} ${prev && prev.cr > 0 ? `(vs ${prev.cr.toFixed(2)})` : ''}`,
+    `• Denda / 10.000: ${cur.pr.toFixed(2)} | Total Nominal Denda: ${fmtRupiah(cur.totalNom)}`,
+    `• Area Memburuk: ${worsening.slice(0, 3).map(r => `${r.area} (Cr ${r.crDelta>=0?'+':''}${(r.crDelta||0).toFixed(1)}, Pr ${r.prDelta>=0?'+':''}${(r.prDelta||0).toFixed(1)})`).join('; ') || '-'}`,
+    `• Area Membaik: ${improving.slice(0, 3).map(r => `${r.area} (Cr ${(r.crDelta||0).toFixed(1)}, Pr ${(r.prDelta||0).toFixed(1)})`).join('; ') || '-'}`,
+    `• Top Masalah: Komplain=${topKat ? topKat[0] : '-'} | Denda=${topL1 ? topL1[0] : '-'}`
+  ].join('\n');
+
+  renderHqMatrixTable();
+}
+
+function sortHqMatrix(key) {
+  if (hqMatrixSortKey === key) hqMatrixSortDir = hqMatrixSortDir === 'desc' ? 'asc' : 'desc';
+  else { hqMatrixSortKey = key; hqMatrixSortDir = key === 'area' ? 'asc' : 'desc'; }
+  renderHqMatrixTable();
+}
+
+function renderHqMatrixTable() {
+  const q = (document.getElementById('hqMatrixSearchInput')?.value || '').trim().toLowerCase();
+  const statusF = document.getElementById('hqMatrixFilterStatus')?.value || 'all';
+  let rows = hqMatrixRowsCache.slice();
+  if (statusF !== 'all') rows = rows.filter(r => r.status === statusF);
+  if (q) rows = rows.filter(r => r.area.toLowerCase().includes(q) || r.focus.toLowerCase().includes(q));
+
+  rows.sort((a, b) => {
+    const dir = hqMatrixSortDir === 'asc' ? 1 : -1;
+    if (hqMatrixSortKey === 'area') return a.area.localeCompare(b.area) * dir;
+    const va = a[hqMatrixSortKey] ?? -999999;
+    const vb = b[hqMatrixSortKey] ?? -999999;
+    return (va - vb) * dir;
+  });
+
+  const meta = document.getElementById('hqMatrixMeta');
+  if (meta) meta.textContent = `${rows.length} area • Klik header kolom untuk mengurutkan prioritas perbaikan`;
+
+  const tbody = document.getElementById('hqMatrixTableBody');
+  if (!tbody) return;
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--soft);padding:20px">Belum ada data area sesuai filter.</td></tr>`;
+    return;
+  }
+
+  const fmtD = (v, invertGood = true) => {
+    if (v === null || v === undefined) return `<span style="color:var(--soft)">-</span>`;
+    const bad = invertGood ? v > 0.1 : v < -0.1;
+    const good = invertGood ? v < -0.1 : v > 0.1;
+    const col = bad ? 'var(--rose)' : good ? 'var(--brand)' : 'var(--muted)';
+    return `<strong style="color:${col}">${v >= 0 ? '+' : ''}${v.toFixed(2)}</strong>`;
+  };
+
+  tbody.innerHTML = rows.map(r => {
+    const stCls = r.status === 'KRITIS' ? 'badge-bad' : r.status === 'WASPADA' ? 'badge-warn' : 'badge-ok';
+    const effCol = r.effRate === null ? 'var(--soft)' : r.effRate >= 75 ? 'var(--brand)' : 'var(--rose)';
+    return `<tr>
+      <td><strong>${escapeHtml(r.area)}</strong></td>
+      <td><span class="badge ${stCls}">${r.status}</span></td>
+      <td class="num">${Math.round(r.comp).toLocaleString()}</td>
+      <td class="num"><strong style="color:${effCol}">${r.effRate !== null ? r.effRate.toFixed(1) + '%' : '-'}</strong></td>
+      <td class="num"><strong>${r.cr !== null ? r.cr.toFixed(2) : '-'}</strong></td>
+      <td class="num">${fmtD(r.crDelta, true)}</td>
+      <td class="num"><strong>${r.pr !== null ? r.pr.toFixed(2) : '-'}</strong></td>
+      <td class="num">${fmtD(r.prDelta, true)}</td>
+      <td class="num">${fmtRupiah(r.nom)}</td>
+      <td style="font-size:11px;color:var(--muted)">${escapeHtml(r.focus)}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function copyHqSummaryText() {
+  if (!hqLatestSummaryText) return showToast('Data ringkasan belum siap.');
+  try {
+    await navigator.clipboard.writeText(hqLatestSummaryText);
+    showToast('Ringkasan rapat HQ berhasil disalin!');
+  } catch {
+    showToast('Gagal menyalin otomatis, silakan salin manual dari tabel.');
+  }
+}
+
+// ============================================================================
 // IMPORT ENGINE: ZERO-DEPENDENCY STREAMING CSV + LAZY-LOAD XLSX + JSON
 // ============================================================================
 const yieldToUI = () => new Promise(r => setTimeout(r, 0));
@@ -3954,6 +4585,7 @@ function refreshAllUI() {
   populatePenMonthOptions();
   applyFilters();
   applyPenaltyFilters();
+  if (currentActiveView === 'hqInsight') renderHqInsightView();
 }
 
 (function setupDragAndDrop() {
