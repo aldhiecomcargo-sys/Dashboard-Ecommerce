@@ -108,7 +108,18 @@ body:not(.is-admin) .admin-only-block{display:none!important}
 .eff-down{color:var(--rose);font-weight:700}
 
 /* Charts (Native SVG) */
-.chart-box{width:100%;min-height:276px;position:relative}
+.chart-box{width:100%;min-height:290px;position:relative}
+.chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.chart-zoom-grp{display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:2px 4px}
+.chart-zbtn{border:none;background:transparent;color:#334155;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:6px;cursor:pointer;line-height:1.2}
+.chart-zbtn:hover:not(:disabled){background:#e2e8f0;color:var(--ink)}
+.chart-zbtn:disabled{opacity:.38;cursor:not-allowed}
+.chart-zinfo{font-size:11px;font-weight:700;color:var(--brand);padding:0 4px;min-width:44px;text-align:center}
+.chart-hint{font-size:10.5px;color:var(--soft)}
+.chart-scroll{width:100%;overflow-x:auto;overflow-y:hidden;cursor:grab;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent;border-radius:8px}
+.chart-scroll.dragging{cursor:grabbing;user-select:none}
+.chart-scroll::-webkit-scrollbar{height:6px}
+.chart-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}
 .chart-svg{width:100%;height:auto;display:block;overflow:visible}
 .chart-bar{transition:opacity .15s,filter .15s}
 .chart-bar:hover{opacity:.88;filter:brightness(1.05)}
@@ -681,6 +692,7 @@ tr:hover td{background:#fafcfb}
               <div>
                 <h2 class="card-title">Tren Komplain per 10.000 / 万票投诉率趋势</h2>
                 <p class="card-sub">Pergerakan rasio komplain per 10.000 pengiriman</p>
+                <p id="crTrendVolumeNote" style="display:none;margin:4px 0 0;font-size:11px;font-weight:600;color:#b45309"></p>
               </div>
               <div class="seg-tabs">
                 <button type="button" class="seg-tab active" id="crBtnMonthly" onclick="setCrTrendMode('monthly')">Bulanan</button>
@@ -2520,6 +2532,7 @@ function showChartTip(evt, html) {
 function hideChartTip() { tipEl.style.display = 'none'; }
 
 const chartRenderRegistry = {};
+const chartZoomState = {};
 let chartResizeTimer = null;
 
 function rerenderVisibleCharts() {
@@ -2530,6 +2543,61 @@ function rerenderVisibleCharts() {
       renderSvgLineOrBar(cid, entry.labels, entry.seriesList, entry.opts, true);
     }
   });
+}
+
+function adjustChartZoom(cid, action) {
+  const entry = chartRenderRegistry[cid];
+  if (!entry) return;
+  const n = (entry.labels || []).length;
+  const maxZoom = Math.max(2, Math.min(12, Math.ceil(n / 6)));
+  const cur = chartZoomState[cid] || 1;
+  let next = cur;
+  if (action === 'in') next = Math.min(maxZoom, Number((cur * 1.5).toFixed(2)));
+  else if (action === 'out') next = Math.max(1, Number((cur / 1.5).toFixed(2)));
+  else if (action === 'reset') next = 1;
+  if (next < 1.08) next = 1;
+  chartZoomState[cid] = next;
+  const sc = document.getElementById(cid + '_scroll');
+  const prevRatio = sc && sc.scrollWidth > sc.clientWidth ? sc.scrollLeft / (sc.scrollWidth - sc.clientWidth) : 1;
+  renderSvgLineOrBar(cid, entry.labels, entry.seriesList, entry.opts, true);
+  requestAnimationFrame(() => {
+    const sc2 = document.getElementById(cid + '_scroll');
+    if (sc2 && sc2.scrollWidth > sc2.clientWidth) {
+      sc2.scrollLeft = next > 1 ? Math.round((sc2.scrollWidth - sc2.clientWidth) * prevRatio) : 0;
+    }
+  });
+}
+
+function bindChartScrollInteraction(cid) {
+  const sc = document.getElementById(cid + '_scroll');
+  if (!sc) return;
+  let isDown = false, startX = 0, startLeft = 0;
+  sc.addEventListener('mousedown', (e) => {
+    if (sc.scrollWidth <= sc.clientWidth + 2) return;
+    isDown = true;
+    startX = e.clientX;
+    startLeft = sc.scrollLeft;
+    sc.classList.add('dragging');
+  });
+  window.addEventListener('mouseup', () => {
+    if (!isDown) return;
+    isDown = false;
+    sc.classList.remove('dragging');
+  });
+  sc.addEventListener('mousemove', (e) => {
+    if (!isDown) return;
+    e.preventDefault();
+    sc.scrollLeft = startLeft - (e.clientX - startX);
+  });
+  sc.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaX) > 0) return;
+    const entry = chartRenderRegistry[cid];
+    if (!entry || (entry.labels || []).length <= 4) return;
+    if (sc.scrollWidth > sc.clientWidth + 2 && Math.abs(e.deltaY) > 0) {
+      e.preventDefault();
+      sc.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
 }
 
 window.addEventListener('resize', () => {
@@ -2586,13 +2654,24 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
 
   // Defer rendering until tab becomes visible so SVG measures true container width (prevents horizontal stretching)
   if (!isRerender && (el.offsetParent === null || el.clientWidth < 40)) {
-    el.innerHTML = `<div style="height:276px;display:flex;align-items:center;justify-content:center;color:var(--soft);font-size:12px">Menyiapkan grafik...</div>`;
+    el.innerHTML = `<div style="height:290px;display:flex;align-items:center;justify-content:center;color:var(--soft);font-size:12px">Menyiapkan grafik...</div>`;
     return;
   }
 
-  const W = Math.max(360, Math.round(el.clientWidth || 720));
+  const baseW = Math.max(360, Math.round(el.clientWidth || 720));
   const isBar = opts.kind === 'bar';
   const n = labels.length;
+  const zoomEnabled = opts.zoomable !== undefined ? opts.zoomable : (!isBar && n > 2);
+  const maxZoom = Math.max(2, Math.min(12, Math.ceil(n / 6)));
+  let zoom = zoomEnabled ? (chartZoomState[containerId] || 1) : 1;
+  if (zoom > maxZoom) zoom = maxZoom;
+  if (zoom < 1) zoom = 1;
+  chartZoomState[containerId] = zoom;
+
+  const minPointGap = isBar ? 62 : (n > 20 ? 34 : 44);
+  const zoomedW = zoom > 1 ? Math.max(Math.round(baseW * zoom), Math.round(n * minPointGap)) : baseW;
+  const W = zoomedW;
+
   const dispLabels = labels.map(l => {
     const s = String(l ?? '');
     return s.length > 16 ? s.slice(0, 15) + '…' : s;
@@ -2602,9 +2681,10 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
   const barStepEst = isBar && n > 0 ? estPw / n : estPw;
   const maxBarLblPx = dispLabels.reduce((m, s) => Math.max(m, s.length * 6.0), 30);
   const rotateBarLabels = isBar && n > 1 && (maxBarLblPx + 10 > barStepEst);
+  const tiltLineLabels = !isBar && n > 2;
 
-  const H = (opts.height || 276) + (rotateBarLabels ? 18 : 0);
-  const pad = { t: 34, r: basePadR, b: rotateBarLabels ? 64 : 46, l: basePadL };
+  const H = (opts.height || 276) + (rotateBarLabels ? 18 : (tiltLineLabels ? 22 : 0));
+  const pad = { t: 34, r: basePadR, b: rotateBarLabels ? 64 : (tiltLineLabels ? 68 : 46), l: basePadL };
   const pw = Math.max(120, W - pad.l - pad.r);
   const ph = Math.max(100, H - pad.t - pad.b);
 
@@ -2624,13 +2704,28 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
   const { minY, maxY, ticks } = calcNiceAxisBounds(rawMin, rawMax, opts);
   const spanY = Math.max(1e-6, maxY - minY);
   const yPos = (v) => pad.t + ph - ((v - minY) / spanY) * ph;
-  const lineInset = (!isBar && n > 1) ? Math.min(26, Math.max(14, pw * 0.04)) : 0;
+  const lineInset = (!isBar && n > 1) ? Math.min(28, Math.max(18, pw * 0.035)) : 0;
   const plotW = Math.max(80, pw - lineInset * 2);
   const stepX = isBar ? (pw / Math.max(1, n)) : (n > 1 ? plotW / (n - 1) : plotW);
   const xPosLine = (i) => (n === 1 ? pad.l + pw / 2 : pad.l + lineInset + stepX * i);
   const safeUid = containerId.replace(/[^a-zA-Z0-9_-]/g, '_');
 
-  let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" style="height:${H}px">`;
+  let toolbarHtml = '';
+  if (zoomEnabled) {
+    const pctZoom = Math.round(zoom * 100);
+    toolbarHtml = `
+      <div class="chart-toolbar">
+        <span class="chart-hint">${zoom > 1 ? '↔️ Geser kanan/kiri (drag atau scroll) untuk melihat periode lain' : `Menampilkan ${n} titik periode • Gunakan + untuk zoom detail`}</span>
+        <div class="chart-zoom-grp">
+          <button type="button" class="chart-zbtn" onclick="adjustChartZoom('${containerId}','out')" ${zoom <= 1 ? 'disabled' : ''} title="Perkecil (Zoom Out)">➖</button>
+          <span class="chart-zinfo">${pctZoom}%</span>
+          <button type="button" class="chart-zbtn" onclick="adjustChartZoom('${containerId}','in')" ${zoom >= maxZoom ? 'disabled' : ''} title="Perbesar (Zoom In)">➕</button>
+          <button type="button" class="chart-zbtn" onclick="adjustChartZoom('${containerId}','reset')" ${zoom <= 1 ? 'disabled' : ''} title="Reset Zoom 100%">Reset</button>
+        </div>
+      </div>`;
+  }
+
+  let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" style="width:${W}px;min-width:100%;height:${H}px">`;
   svg += `<defs>`;
   seriesList.forEach((s, si) => {
     svg += `<linearGradient id="areaGrad_${safeUid}_${si}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.color}" stop-opacity="0.22"/><stop offset="100%" stop-color="${s.color}" stop-opacity="0.01"/></linearGradient>`;
@@ -2672,22 +2767,21 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
     svg += `<text x="${(W - pad.r - badgeW / 2).toFixed(1)}" y="${(ty - 8.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">${tLabel}</text>`;
   }
 
-  // X-axis labels: Bar charts ALWAYS show every category label; Line charts thin cleanly with zero overlap
+  // X-axis labels: Bar charts ALWAYS show every category label; Line charts use neat tilted dates without overlap
   if (isBar) {
     for (let i = 0; i < n; i++) {
       const cx = pad.l + stepX * i + stepX / 2;
       svg += `<line x1="${cx.toFixed(1)}" y1="${pad.t+ph}" x2="${cx.toFixed(1)}" y2="${pad.t+ph+4}" stroke="#cbd5e1"/>`;
       if (rotateBarLabels) {
         const ly = pad.t + ph + 14;
-        svg += `<text x="${cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="end" transform="rotate(-28 ${cx.toFixed(1)} ${ly.toFixed(1)})" font-size="10" font-weight="600" fill="#475569">${escapeHtml(dispLabels[i])}</text>`;
+        svg += `<text x="${cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="end" transform="rotate(-32 ${cx.toFixed(1)} ${ly.toFixed(1)})" font-size="10" font-weight="600" fill="#475569">${escapeHtml(dispLabels[i])}</text>`;
       } else {
         svg += `<text x="${cx.toFixed(1)}" y="${H-16}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">${escapeHtml(dispLabels[i])}</text>`;
       }
     }
   } else {
-    const maxCharLen = dispLabels.reduce((m, s) => Math.max(m, s.length), 4);
-    const estLabelW = Math.max(48, maxCharLen * 6.3 + 14);
-    const maxLabels = Math.max(2, Math.floor(plotW / estLabelW));
+    const estSpacing = tiltLineLabels ? 36 : 74;
+    const maxLabels = Math.max(2, Math.floor(plotW / estSpacing));
 
     const xLabelIndices = [];
     if (n <= maxLabels) {
@@ -2702,11 +2796,13 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
 
     xLabelIndices.forEach(i => {
       const cx = xPosLine(i);
-      const anchor = (n > 1 && i === n - 1 && cx + estLabelW / 2 > W - 6) ? 'end'
-        : (n > 1 && i === 0 && cx - estLabelW / 2 < 6) ? 'start'
-        : 'middle';
       svg += `<line x1="${cx.toFixed(1)}" y1="${pad.t+ph}" x2="${cx.toFixed(1)}" y2="${pad.t+ph+4}" stroke="#cbd5e1"/>`;
-      svg += `<text x="${cx.toFixed(1)}" y="${H-16}" text-anchor="${anchor}" font-size="10.5" font-weight="500" fill="#64748b">${escapeHtml(dispLabels[i])}</text>`;
+      if (tiltLineLabels) {
+        const ly = pad.t + ph + 14;
+        svg += `<text x="${cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="end" transform="rotate(-34 ${cx.toFixed(1)} ${ly.toFixed(1)})" font-size="10" font-weight="500" fill="#475569">${escapeHtml(dispLabels[i])}</text>`;
+      } else {
+        svg += `<text x="${cx.toFixed(1)}" y="${H-16}" text-anchor="middle" font-size="10.5" font-weight="500" fill="#64748b">${escapeHtml(dispLabels[i])}</text>`;
+      }
     });
   }
 
@@ -2745,12 +2841,13 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
         svg += `<path d="${areaPath}" fill="url(#areaGrad_${safeUid}_${si})"/>`;
         svg += `<path d="${dPath}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
       }
-      const dotR = n <= 16 ? 4.4 : (n <= 32 ? 3.2 : 2.5);
-      const showPointLabels = (n <= 14 && seriesList.length === 1);
+      const pxPerPt = n > 1 ? plotW / (n - 1) : plotW;
+      const dotR = pxPerPt >= 38 ? 4.4 : (pxPerPt >= 18 ? 3.3 : 2.5);
+      const showPointLabels = (seriesList.length === 1 && pxPerPt >= 36);
       pts.forEach(([x, y, v, i]) => {
         const valText = opts.isPct ? `${v.toFixed(2)}%` : (opts.isDecimal ? v.toFixed(2) : v.toLocaleString());
         const tip = `<strong>${escapeHtml(labels[i])}</strong><br>${escapeHtml(s.name)}: ${valText}`;
-        if (n <= 32) {
+        if (pxPerPt >= 18) {
           svg += `<circle class="chart-pt-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR}" fill="#fff" stroke="${s.color}" stroke-width="2.2" style="pointer-events:none"/>`;
         } else {
           svg += `<circle class="chart-pt-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR}" fill="${s.color}" stroke="#fff" stroke-width="1.2" style="pointer-events:none"/>`;
@@ -2768,10 +2865,12 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
     });
   }
   svg += `</svg>`;
+  let htmlOut = `${toolbarHtml}<div class="chart-scroll" id="${containerId}_scroll">${svg}</div>`;
   if (seriesList.length > 1 || opts.showLegend) {
-    svg += `<div class="chart-legend">${seriesList.map(s => `<span><i class="legend-dot" style="background:${s.color}"></i>${escapeHtml(s.name)}</span>`).join('')}</div>`;
+    htmlOut += `<div class="chart-legend">${seriesList.map(s => `<span><i class="legend-dot" style="background:${s.color}"></i>${escapeHtml(s.name)}</span>`).join('')}</div>`;
   }
-  el.innerHTML = svg;
+  el.innerHTML = htmlOut;
+  if (zoomEnabled) bindChartScrollInteraction(containerId);
 }
 
 // ============================================================================
@@ -3379,6 +3478,16 @@ function renderComplaintRateTrendChart(data, sDate, eDate, pSet, aSet) {
   const volAgg = computeVolumeDenominator(sDate, eDate, pSet, aSet, keyFn).map;
   const keys = Array.from(new Set([...compAgg.keys(), ...volAgg.keys()])).sort();
   const validKeys = keys.filter(k => (volAgg.get(k) || 0) > 0);
+  const missingVolKeys = keys.filter(k => (compAgg.get(k) || 0) > 0 && (volAgg.get(k) || 0) <= 0);
+  const noteEl = document.getElementById('crTrendVolumeNote');
+  if (noteEl) {
+    if (missingVolKeys.length) {
+      noteEl.textContent = `Catatan: ${missingVolKeys.join(', ')} sudah ada komplain namun belum ada data volume di Tab 4 (Volume_Data), sehingga belum dihitung ke grafik rate.`;
+      noteEl.style.display = 'block';
+    } else {
+      noteEl.style.display = 'none';
+    }
+  }
   const labels = validKeys.map(k => currentCrTrendMode === 'weekly' ? k.replace(/^\d{4}-/, '') : k);
   const rates = validKeys.map(k => ((compAgg.get(k) || 0) / volAgg.get(k)) * 10000);
   renderSvgLineOrBar('crTrendChartBox', labels, [{ name: 'Komplain / 10.000 AWB', color: '#0f5c35', data: rates }], { kind: 'line', isDecimal: true });
