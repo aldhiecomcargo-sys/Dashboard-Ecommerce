@@ -651,10 +651,105 @@ tr:hover td{background:#fafcfb}
           <div class="card-head">
             <div>
               <h2 class="card-title">Top 3 Area Perlu Perbaikan (Efisiensi Terendah)</h2>
-              <p class="card-sub">Area dengan persentase efisiensi terendah & rekomendasi fokus Outlet/GW</p>
+              <p class="card-sub">Area dengan persentase efisiensi terendah (tidak termasuk 0%) &amp; rekomendasi fokus Outlet/GW — klik kartu atau tombol untuk lihat semua</p>
             </div>
+            <button type="button" class="btn btn-sm" onclick="openAllEffAreasModal()">Lihat Semua Area</button>
           </div>
           <div id="lowestEfficiencyAreaCards" class="grid-3"></div>
+        </div>
+
+        <!-- 3 TABEL PERFORMA EFISIENSI (PLATFORM, KATEGORI KOMPLAIN, & SEMUA AREA) -->
+        <div class="card">
+          <div class="card-head" style="margin-bottom:10px">
+            <div>
+              <h2 class="card-title">Detail Performa Rate Efisiensi / 投诉处理效率明细表</h2>
+              <p class="card-sub" id="effBreakdownPeriodNote">Perbandingan sesuai periode tanggal terpilih vs bulan sebelumnya</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <div class="seg-tabs">
+                <button type="button" class="seg-tab active" id="effTblTabPlatform" onclick="switchEffBreakdownTab('platform')">Per Platform</button>
+                <button type="button" class="seg-tab" id="effTblTabKategori" onclick="switchEffBreakdownTab('kategori')">Per Kategori</button>
+                <button type="button" class="seg-tab" id="effTblTabArea" onclick="switchEffBreakdownTab('area')">Semua Area</button>
+                <button type="button" class="seg-tab" id="effTblTabAll" onclick="switchEffBreakdownTab('all')">Tampilkan Semua (3 Tabel)</button>
+              </div>
+              <input type="text" id="effBreakdownSearchInput" class="dd-search" style="width:200px;margin:0" placeholder="Cari platform / kategori / area..." oninput="renderEffBreakdownTables()">
+            </div>
+          </div>
+
+          <div id="effTableWrapPlatform" style="margin-bottom:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <strong style="font-size:12.5px;color:var(--ink)">1. Performa per Platform / 各平台处理效率</strong>
+              <span style="font-size:11px;color:var(--muted)" id="effPlatTableMeta">0 platform</span>
+            </div>
+            <div class="table-wrap" style="max-height:360px;overflow-y:auto">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th class="sortable" onclick="sortEffBreakdown('platform','name')">Platform ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('platform','total')">Total Komplain ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('platform','yes')">Efisien ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('platform','no')">Tidak Efisien (Terclaim) ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('platform','rate')">Rate Efisiensi ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('platform','prevRate')">Rate Periode Lalu ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('platform','delta')">Selisih ↕</th>
+                    <th class="sortable" onclick="sortEffBreakdown('platform','delta')">Status ↕</th>
+                  </tr>
+                </thead>
+                <tbody id="effPlatTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="effTableWrapKategori" class="hidden" style="margin-bottom:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <strong style="font-size:12.5px;color:var(--ink)">2. Performa per Kategori Komplain / 各投诉类型处理效率</strong>
+              <span style="font-size:11px;color:var(--muted)" id="effKatTableMeta">0 kategori</span>
+            </div>
+            <div class="table-wrap" style="max-height:380px;overflow-y:auto">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th class="sortable" onclick="sortEffBreakdown('kategori','name')">Kategori Komplain ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('kategori','total')">Total Komplain ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('kategori','yes')">Efisien ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('kategori','no')">Tidak Efisien (Terclaim) ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('kategori','rate')">Rate Efisiensi ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('kategori','prevRate')">Rate Periode Lalu ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('kategori','delta')">Selisih ↕</th>
+                    <th class="sortable" onclick="sortEffBreakdown('kategori','delta')">Status ↕</th>
+                  </tr>
+                </thead>
+                <tbody id="effKatTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="effTableWrapArea" class="hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <strong style="font-size:12.5px;color:var(--ink)">3. Performa Semua Area / 各代理区处理效率</strong>
+              <span style="font-size:11px;color:var(--muted)" id="effAreaTableMeta">0 area</span>
+            </div>
+            <div class="table-wrap" style="max-height:420px;overflow-y:auto">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th class="sortable" onclick="sortEffBreakdown('area','name')">Area ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('area','total')">Total Komplain ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('area','yes')">Efisien ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('area','no')">Tidak Efisien (Terclaim) ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('area','rate')">Rate Efisiensi ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('area','prevRate')">Rate Periode Lalu ↕</th>
+                    <th class="num sortable" onclick="sortEffBreakdown('area','delta')">Selisih ↕</th>
+                    <th class="sortable" onclick="sortEffBreakdown('area','delta')">Status ↕</th>
+                  </tr>
+                </thead>
+                <tbody id="effAreaTableBody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1043,6 +1138,20 @@ tr:hover td{background:#fafcfb}
   </div>
 </div>
 
+<!-- MODAL ALL EFFICIENCY AREAS -->
+<div class="modal-backdrop" id="allEffAreasModal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal-box" style="max-width:1050px">
+    <div class="modal-head">
+      <div>
+        <div style="font-weight:800;font-size:14px">Peringkat Lengkap Rate Efisiensi Semua Area / 全部代理区处理效率排行</div>
+        <div style="font-size:11px;color:var(--muted)" id="allEffAreasModalSub">Urutan dari efisiensi terendah hingga tertinggi beserta perbandingan periode lalu</div>
+      </div>
+      <button type="button" class="btn btn-sm" onclick="document.getElementById('allEffAreasModal').classList.remove('show')">✕ Tutup</button>
+    </div>
+    <div class="modal-body" id="allEffAreasModalBody"></div>
+  </div>
+</div>
+
 <div class="chart-tooltip" id="chartTooltip"></div>
 <div class="toast" id="toastBox"></div>
 
@@ -1330,7 +1439,12 @@ function getPreviousMonthRange(startStr, endStr, maxDateStr) {
       return { prevStart: formatDateYMD(pm.year, pm.month, 1), prevEnd: formatDateYMD(pm.year, pm.month, pmLast) };
     }
     const pmS = shiftMonth(sP.year, sP.month, -1), pmE = shiftMonth(eP.year, eP.month, -1);
-    return { prevStart: formatDateYMD(pmS.year, pmS.month, sP.day), prevEnd: formatDateYMD(pmE.year, pmE.month, eP.day) };
+    const pmSLast = new Date(pmS.year, pmS.month + 1, 0).getDate();
+    const pmELast = new Date(pmE.year, pmE.month + 1, 0).getDate();
+    return {
+      prevStart: formatDateYMD(pmS.year, pmS.month, Math.min(sP.day, pmSLast)),
+      prevEnd: formatDateYMD(pmE.year, pmE.month, Math.min(eP.day, pmELast))
+    };
   }
   if (maxDateStr) {
     const mp = parseDateParts(maxDateStr);
@@ -3387,7 +3501,8 @@ function renderEfficiencyView(data, prevData) {
 
   renderEfficiencyTrendChart(data);
   populateEffWeekOptions(data);
-  renderLowestEfficiencyCards(data);
+  renderLowestEfficiencyCards(data, prevData, prevStart, prevEnd);
+  prepareEffBreakdownCaches(data, prevData, sDate, eDate, prevStart, prevEnd);
 }
 
 function populateEffWeekOptions(data) {
@@ -3462,7 +3577,17 @@ function updateEffWeekCardsFromSelect() {
     </div>`).join('');
 }
 
-function renderLowestEfficiencyCards(data) {
+let effAllAreasModalCache = [];
+let effAllAreasPeriodText = '';
+let effBreakdownTab = 'platform';
+let effBreakdownCaches = { platform: [], kategori: [], area: [] };
+let effBreakdownSorts = {
+  platform: { col: 'rate', dir: 'asc' },
+  kategori: { col: 'rate', dir: 'asc' },
+  area: { col: 'rate', dir: 'asc' }
+};
+
+function renderLowestEfficiencyCards(data, prevData, prevStart, prevEnd) {
   const c = document.getElementById('lowestEfficiencyAreaCards');
   const map = new Map();
   for (let i = 0; i < data.length; i++) {
@@ -3477,32 +3602,56 @@ function renderLowestEfficiencyCards(data) {
       o.outlets.set(oname, (o.outlets.get(oname) || 0) + sp.no);
     }
   }
-  const rows = [];
+  const prevMap = new Map();
+  for (let i = 0; i < (prevData || []).length; i++) {
+    const r = prevData[i];
+    if (isEmptyOrDummyArea(r.Area)) continue;
+    const sp = calcRowSplit(r);
+    if (!prevMap.has(r.Area)) prevMap.set(r.Area, { total: 0, yes: 0 });
+    const po = prevMap.get(r.Area);
+    po.total += sp.total; po.yes += sp.yes;
+  }
+
+  const allRows = [];
   map.forEach((v, area) => {
     if (v.total <= 0) return;
     const rate = (v.yes / v.total) * 100;
+    const pv = prevMap.get(area);
+    const prevRate = (pv && pv.total > 0) ? (pv.yes / pv.total) * 100 : null;
+    const delta = prevRate !== null ? (rate - prevRate) : null;
     const top2 = Array.from(v.outlets.entries()).sort((a, b) => b[1] - a[1]).slice(0, 2);
-    rows.push({ area, ...v, rate, top2 });
+    allRows.push({ area, ...v, rate, prevRate, delta, top2 });
   });
-  rows.sort((a, b) => a.rate - b.rate);
-  if (!rows.length) {
-    c.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--soft);padding:16px">Tidak ada data sesuai filter.</div>`;
+  // Urutkan dari terendah ke tertinggi; simpan seluruh area (non-0% didahulukan di modal atau urut ascending)
+  const nonZeroRows = allRows.filter(r => r.rate > 0).sort((a, b) => a.rate - b.rate);
+  const zeroRows = allRows.filter(r => r.rate <= 0).sort((a, b) => b.total - a.total);
+  effAllAreasModalCache = [...nonZeroRows, ...zeroRows];
+  const sDate = document.getElementById('startDate')?.value || '';
+  const eDate = document.getElementById('endDate')?.value || '';
+  effAllAreasPeriodText = `Periode: ${sDate || 'Awal'} s/d ${eDate || 'Akhir'}` + ((prevStart && prevEnd) ? ` vs Periode Lalu: ${prevStart} s/d ${prevEnd}` : '');
+
+  if (!nonZeroRows.length) {
+    c.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--soft);padding:16px">Tidak ada area dengan rate efisiensi > 0% pada filter ini.</div>`;
     return;
   }
-  c.innerHTML = rows.slice(0, 3).map((it, idx) => {
+  c.innerHTML = nonZeroRows.slice(0, 3).map((it, idx) => {
     const crit = it.rate < 75;
     const top1 = it.top2[0];
     const insight = !top1 || it.no === 0
       ? `Efisiensi ${it.rate.toFixed(2)}%, pertahankan SLA.`
       : `Fokus percepat penyelesaian tiket di <strong>${escapeHtml(top1[0])}</strong> (${((top1[1]/it.no)*100).toFixed(1)}% dari total gagal area).`;
+    const cmpLine = it.prevRate !== null
+      ? `<span style="font-size:11px;font-weight:700;color:${it.delta >= 0 ? '#16a34a' : 'var(--rose)'}">${it.delta >= 0 ? '▲ +' : '▼ '}${it.delta.toFixed(2)} pt (lalu: ${it.prevRate.toFixed(2)}%)</span>`
+      : `<span style="font-size:11px;color:var(--soft)">Periode lalu: -</span>`;
     return `
-      <div class="rank-item" style="justify-content:space-between">
+      <div class="rank-item" onclick="openAllEffAreasModal()" style="justify-content:space-between;cursor:pointer" title="Klik untuk melihat seluruh rate efisiensi semua area">
         <div>
           <div class="rank-top">
             <div style="display:flex;align-items:center;gap:8px"><span class="rank-num" style="background:${crit?'var(--rose)':'var(--amber)'}">#${idx+1}</span><strong>${escapeHtml(it.area)}</strong></div>
             <strong style="color:${crit?'var(--rose)':'var(--amber)'};font-size:15px">${it.rate.toFixed(2)}%</strong>
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin:6px 0">
+          <div style="margin:3px 0 4px">${cmpLine}</div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin:4px 0 6px">
             <span>Efektif: <strong style="color:var(--brand)">${it.yes.toLocaleString()}</strong></span>
             <span>Gagal: <strong style="color:var(--rose)">${it.no.toLocaleString()}</strong></span>
           </div>
@@ -3512,6 +3661,162 @@ function renderLowestEfficiencyCards(data) {
         </div>
         <div style="margin-top:8px;padding:8px;border-radius:8px;background:var(--amber-soft);font-size:11px;color:#78350f">💡 ${insight}</div>
       </div>`;
+  }).join('');
+}
+
+function openAllEffAreasModal() {
+  const body = document.getElementById('allEffAreasModalBody');
+  const sub = document.getElementById('allEffAreasModalSub');
+  if (sub) sub.textContent = `Urutan rate efisiensi terendah → tertinggi (${effAllAreasPeriodText})`;
+  const list = effAllAreasModalCache || [];
+  if (!list.length) {
+    body.innerHTML = `<div style="text-align:center;color:var(--soft);padding:20px">Belum ada data Area pada filter ini.</div>`;
+  } else {
+    body.innerHTML = `<table><thead><tr><th>#</th><th>Area</th><th class="num">Total Komplain</th><th class="num">Efisien</th><th class="num">Tidak Efisien</th><th class="num">Rate Efisiensi</th><th class="num">Rate Periode Lalu</th><th class="num">Selisih</th><th>Status</th><th>Top Outlet/GW Gagal</th></tr></thead><tbody>` +
+      list.map((r, i) => {
+        const deltaHtml = r.delta === null
+          ? `<span style="color:var(--soft)">-</span>`
+          : `<strong class="${r.delta >= 0 ? 'eff-up' : 'eff-down'}">${r.delta >= 0 ? '▲ +' : '▼ '}${r.delta.toFixed(2)} pt</strong>`;
+        const statusBadge = r.delta === null
+          ? `<span class="badge badge-neutral">Baru</span>`
+          : (r.delta >= 0 ? `<span class="badge badge-ok">Normal (Membaik)</span>` : `<span class="badge badge-bad">Warning (Memburuk)</span>`);
+        const outs = r.top2.length ? r.top2.map(([o, oc]) => `${escapeHtml(o)} (${oc.toLocaleString()})`).join(', ') : '-';
+        return `<tr>
+          <td>${i + 1}</td>
+          <td><strong>${escapeHtml(r.area)}</strong></td>
+          <td class="num">${r.total.toLocaleString()}</td>
+          <td class="num" style="color:var(--brand);font-weight:700">${r.yes.toLocaleString()}</td>
+          <td class="num" style="color:var(--rose);font-weight:700">${r.no.toLocaleString()}</td>
+          <td class="num"><strong style="color:${r.rate >= 75 ? 'var(--brand)' : 'var(--rose)'}">${r.rate.toFixed(2)}%</strong></td>
+          <td class="num">${r.prevRate !== null ? r.prevRate.toFixed(2) + '%' : '-'}</td>
+          <td class="num">${deltaHtml}</td>
+          <td>${statusBadge}</td>
+          <td>${outs}</td>
+        </tr>`;
+      }).join('') + `</tbody></table>`;
+  }
+  document.getElementById('allEffAreasModal').classList.add('show');
+}
+
+function buildEffGroupRows(data, prevData, keyExtractor, skipBlankFn) {
+  const curMap = new Map();
+  for (let i = 0; i < (data || []).length; i++) {
+    const r = data[i];
+    const key = keyExtractor(r);
+    if (!key || (skipBlankFn && skipBlankFn(key))) continue;
+    const sp = calcRowSplit(r);
+    if (!curMap.has(key)) curMap.set(key, { total: 0, yes: 0, no: 0 });
+    const o = curMap.get(key);
+    o.total += sp.total; o.yes += sp.yes; o.no += sp.no;
+  }
+  const prevMap = new Map();
+  for (let i = 0; i < (prevData || []).length; i++) {
+    const r = prevData[i];
+    const key = keyExtractor(r);
+    if (!key || (skipBlankFn && skipBlankFn(key))) continue;
+    const sp = calcRowSplit(r);
+    if (!prevMap.has(key)) prevMap.set(key, { total: 0, yes: 0 });
+    const po = prevMap.get(key);
+    po.total += sp.total; po.yes += sp.yes;
+  }
+  const out = [];
+  curMap.forEach((v, name) => {
+    if (v.total <= 0) return;
+    const rate = (v.yes / v.total) * 100;
+    const pv = prevMap.get(name);
+    const prevRate = (pv && pv.total > 0) ? (pv.yes / pv.total) * 100 : null;
+    const delta = prevRate !== null ? (rate - prevRate) : null;
+    out.push({ name, total: v.total, yes: v.yes, no: v.no, rate, prevRate, delta });
+  });
+  return out;
+}
+
+function prepareEffBreakdownCaches(data, prevData, sDate, eDate, prevStart, prevEnd) {
+  const noteEl = document.getElementById('effBreakdownPeriodNote');
+  if (noteEl) {
+    const curTxt = (sDate || eDate) ? `${sDate || 'Awal'} s/d ${eDate || 'Akhir'}` : 'Semua Tanggal';
+    const prevTxt = (prevStart && prevEnd) ? `${prevStart} s/d ${prevEnd}` : '-';
+    noteEl.textContent = `Periode Terpilih: ${curTxt} • Periode Lalu: ${prevTxt}`;
+  }
+  effBreakdownCaches.platform = buildEffGroupRows(data, prevData, r => normalizePlatformName(r.Platform, 'Unknown Platform'));
+  effBreakdownCaches.kategori = buildEffGroupRows(data, prevData, r => normalizeKategoriName(r.Kategori, 'Lainnya 其他'));
+  effBreakdownCaches.area = buildEffGroupRows(data, prevData, r => r.Area, isEmptyOrDummyArea);
+  renderEffBreakdownTables();
+}
+
+function switchEffBreakdownTab(tab) {
+  effBreakdownTab = tab;
+  const mapBtn = { platform: 'effTblTabPlatform', kategori: 'effTblTabKategori', area: 'effTblTabArea', all: 'effTblTabAll' };
+  Object.keys(mapBtn).forEach(k => {
+    const b = document.getElementById(mapBtn[k]);
+    if (b) b.classList.toggle('active', k === tab);
+  });
+  document.getElementById('effTableWrapPlatform').classList.toggle('hidden', tab !== 'platform' && tab !== 'all');
+  document.getElementById('effTableWrapKategori').classList.toggle('hidden', tab !== 'kategori' && tab !== 'all');
+  document.getElementById('effTableWrapArea').classList.toggle('hidden', tab !== 'area' && tab !== 'all');
+}
+
+function sortEffBreakdown(group, col) {
+  const st = effBreakdownSorts[group];
+  if (!st) return;
+  if (st.col === col) st.dir = st.dir === 'asc' ? 'desc' : 'asc';
+  else { st.col = col; st.dir = col === 'name' ? 'asc' : 'desc'; }
+  renderEffBreakdownSingleTable(group);
+}
+
+function renderEffBreakdownTables() {
+  renderEffBreakdownSingleTable('platform');
+  renderEffBreakdownSingleTable('kategori');
+  renderEffBreakdownSingleTable('area');
+}
+
+function renderEffBreakdownSingleTable(group) {
+  const mapCfg = {
+    platform: { bodyId: 'effPlatTableBody', metaId: 'effPlatTableMeta', unit: 'platform' },
+    kategori: { bodyId: 'effKatTableBody', metaId: 'effKatTableMeta', unit: 'kategori' },
+    area: { bodyId: 'effAreaTableBody', metaId: 'effAreaTableMeta', unit: 'area' }
+  }[group];
+  if (!mapCfg) return;
+  const q = (document.getElementById('effBreakdownSearchInput')?.value || '').trim().toLowerCase();
+  const raw = effBreakdownCaches[group] || [];
+  const rows = q ? raw.filter(r => r.name.toLowerCase().includes(q)) : raw.slice();
+
+  const st = effBreakdownSorts[group];
+  rows.sort((a, b) => {
+    if (st.col === 'name') return st.dir === 'asc' ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
+    const va = a[st.col] === null ? -999999 : a[st.col];
+    const vb = b[st.col] === null ? -999999 : b[st.col];
+    return st.dir === 'asc' ? va - vb : vb - va;
+  });
+
+  const metaEl = document.getElementById(mapCfg.metaId);
+  if (metaEl) metaEl.textContent = `${rows.length} ${mapCfg.unit}`;
+  const tbody = document.getElementById(mapCfg.bodyId);
+  if (!tbody) return;
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--soft);padding:18px">Belum ada data ${mapCfg.unit} sesuai filter.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map((r, idx) => {
+    const deltaHtml = r.delta === null
+      ? `<span style="color:var(--soft)">-</span>`
+      : `<strong class="${r.delta >= 0 ? 'eff-up' : 'eff-down'}">${r.delta >= 0 ? '▲ +' : '▼ '}${r.delta.toFixed(2)} pt</strong>`;
+    const statusBadge = r.delta === null
+      ? `<span class="badge badge-neutral">Baru</span>`
+      : (r.delta >= 0 ? `<span class="badge badge-ok">Normal</span>` : `<span class="badge badge-bad">Warning</span>`);
+    const rateColor = r.rate >= 75 ? 'var(--brand)' : (r.rate > 0 ? 'var(--rose)' : 'var(--soft)');
+    return `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><strong>${escapeHtml(r.name)}</strong></td>
+        <td class="num">${r.total.toLocaleString()}</td>
+        <td class="num" style="color:var(--brand);font-weight:700">${r.yes.toLocaleString()}</td>
+        <td class="num" style="color:var(--rose);font-weight:700">${r.no.toLocaleString()}</td>
+        <td class="num"><strong style="color:${rateColor}">${r.rate.toFixed(2)}%</strong></td>
+        <td class="num">${r.prevRate !== null ? r.prevRate.toFixed(2) + '%' : '-'}</td>
+        <td class="num">${deltaHtml}</td>
+        <td>${statusBadge}</td>
+      </tr>`;
   }).join('');
 }
 
