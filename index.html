@@ -1200,13 +1200,18 @@ tr:hover td{background:#fafcfb}
               <div style="font-size:10.5px;color:var(--soft);margin-top:4px">Misal: W49 vs W50</div>
             </div>
             <div>
-              <div style="font-size:11px;font-weight:800;color:#0284c7;margin-bottom:5px">3. Slide 2 — Week vs Week (Rate Efisiensi)</div>
+              <div style="font-size:11px;font-weight:800;color:#0284c7;margin-bottom:5px">3. Slide 2 — Week vs Week &amp; Bulan vs Bulan (Efisiensi)</div>
               <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center">
                 <select id="pptEffPrevWeek" class="btn btn-sm" style="width:100%;height:34px" onchange="renderWeeklyPptPreview()"></select>
                 <span style="font-size:11px;font-weight:800;color:var(--muted)">vs</span>
                 <select id="pptEffCurWeek" class="btn btn-sm" style="width:100%;height:34px" onchange="renderWeeklyPptPreview()"></select>
               </div>
-              <div style="font-size:10.5px;color:var(--soft);margin-top:4px">Misal: W47 vs W48 (bisa berbeda dari Slide 1)</div>
+              <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-top:6px">
+                <select id="pptEffPrevMonth" class="btn btn-sm" style="width:100%;height:30px;font-size:11px" onchange="renderWeeklyPptPreview()"></select>
+                <span style="font-size:10.5px;font-weight:700;color:var(--muted)">vs</span>
+                <select id="pptEffCurMonth" class="btn btn-sm" style="width:100%;height:30px;font-size:11px" onchange="renderWeeklyPptPreview()"></select>
+              </div>
+              <div style="font-size:10px;color:var(--soft);margin-top:4px">Baris atas: Week vs Week • Baris bawah: Bulan vs Bulan</div>
             </div>
           </div>
 
@@ -5277,12 +5282,35 @@ function collectWeekListFromRows(rows) {
   return Array.from(wMap.values()).sort((a, b) => a.key.localeCompare(b.key));
 }
 
+function collectMonthListFromRows(rows) {
+  const mMap = new Map();
+  for (let i = 0; i < (rows || []).length; i++) {
+    const d = rows[i]?.Tanggal;
+    if (!d || d.length < 7) continue;
+    const ym = d.slice(0, 7);
+    if (!mMap.has(ym)) mMap.set(ym, { ym, minD: d, maxD: d });
+    const o = mMap.get(ym);
+    if (d < o.minD) o.minD = d;
+    if (d > o.maxD) o.maxD = d;
+  }
+  return Array.from(mMap.values()).sort((a, b) => a.ym.localeCompare(b.ym));
+}
+
+function formatYmShortLabel(ym) {
+  if (!ym || ym.length < 7) return ym || '-';
+  const [y, m] = ym.split('-');
+  const names = {'01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'Mei','06':'Jun','07':'Jul','08':'Agu','09':'Sep','10':'Okt','11':'Nov','12':'Des'};
+  return `${names[m] || m} ${y}`;
+}
+
 function populateWeeklyPptControls() {
   const katSel = document.getElementById('pptKategoriSelect');
   const tPrev = document.getElementById('pptTrendPrevWeek');
   const tCur = document.getElementById('pptTrendCurWeek');
   const ePrev = document.getElementById('pptEffPrevWeek');
   const eCur = document.getElementById('pptEffCurWeek');
+  const eMPrev = document.getElementById('pptEffPrevMonth');
+  const eMCur = document.getElementById('pptEffCurMonth');
   if (!katSel || !tPrev || !tCur || !ePrev || !eCur) return;
 
   // 1. Kategori Komplain options
@@ -5328,6 +5356,26 @@ function populateWeeklyPptControls() {
   const effWeeks = collectWeekListFromRows(effBase);
   fillWeekDropdowns(trendWeeks, tPrev, tCur);
   fillWeekDropdowns(effWeeks, ePrev, eCur);
+
+  // 3. Month options untuk ringkasan Bulan vs Bulan pada Slide 2 Efisiensi
+  if (eMPrev && eMCur) {
+    const effMonths = collectMonthListFromRows(effBase);
+    const oldMP = eMPrev.value, oldMC = eMCur.value;
+    const mOpts = effMonths.slice().reverse().map(m =>
+      `<option value="${escapeHtml(m.ym)}">${escapeHtml(formatYmShortLabel(m.ym))}</option>`
+    ).join('');
+    eMPrev.innerHTML = mOpts || '<option value="">-</option>';
+    eMCur.innerHTML = mOpts || '<option value="">-</option>';
+    if (effMonths.length >= 2) {
+      const defMC = effMonths[effMonths.length - 1].ym;
+      const defMP = effMonths[effMonths.length - 2].ym;
+      eMCur.value = effMonths.some(m => m.ym === oldMC) ? oldMC : defMC;
+      eMPrev.value = effMonths.some(m => m.ym === oldMP) ? oldMP : defMP;
+    } else if (effMonths.length === 1) {
+      eMCur.value = effMonths[0].ym;
+      eMPrev.value = effMonths[0].ym;
+    }
+  }
 
   renderWeeklyPptPreview();
 }
@@ -5425,21 +5473,28 @@ function computeWeeklyPptData() {
   tDomPlats.sort((a, b) => b.c - a.c || b.p - a.p);
   const topDomPlatforms = tDomPlats.slice(0, 5);
 
-  // --- SLIDE 2: RATE EFISIENSI (TOP 5 PENURUNAN, TOP 5 TERENDAH, & 1 AREA PENURUNAN TERBURUK + OUTLET/GW) ---
+  // --- SLIDE 2: RATE EFISIENSI (BULAN VS BULAN, GRAFIK PENCAPAIAN SELURUH AREA WvW, & 1 AREA PENURUNAN TERTAJAM + OUTLET/GW) ---
   const effBase = efficiencySheetData.length > 0 ? efficiencySheetData : globalData;
   const eWeeks = collectWeekListFromRows(effBase);
   const ePrevMeta = eWeeks.find(w => w.key === ePrevKey);
   const eCurMeta = eWeeks.find(w => w.key === eCurKey);
+  const eMPrevKey = document.getElementById('pptEffPrevMonth')?.value || '';
+  const eMCurKey = document.getElementById('pptEffCurMonth')?.value || '';
   let ePrevT = 0, ePrevY = 0, eCurT = 0, eCurY = 0;
+  let mPrevT = 0, mPrevY = 0, mCurT = 0, mCurY = 0;
   const eAreaMap = new Map();
   const eOutletMap = new Map();
 
   for (let i = 0; i < effBase.length; i++) {
     const r = effBase[i];
     if (!r.Tanggal || !matchKat(r)) continue;
+    const sp = calcRowSplit(r);
+    const ym = r.Tanggal.slice(0, 7);
+    if (eMPrevKey && ym === eMPrevKey) { mPrevT += sp.total; mPrevY += sp.yes; }
+    if (eMCurKey && ym === eMCurKey) { mCurT += sp.total; mCurY += sp.yes; }
+
     const wk = getWeekMeta(r.Tanggal).key;
     if (wk !== ePrevKey && wk !== eCurKey) continue;
-    const sp = calcRowSplit(r);
     const isPrev = wk === ePrevKey;
     if (isPrev) { ePrevT += sp.total; ePrevY += sp.yes; }
     else { eCurT += sp.total; eCurY += sp.yes; }
@@ -5468,7 +5523,7 @@ function computeWeeklyPptData() {
     const pRate = v.pT > 0 ? (v.pY / v.pT) * 100 : 0;
     const cRate = v.cT > 0 ? (v.cY / v.cT) * 100 : 0;
     const delta = v.pT > 0 && v.cT > 0 ? (cRate - pRate) : 0;
-    if (v.cT > 0 && cRate > 0) {
+    if ((v.pT > 0 && pRate > 0) || (v.cT > 0 && cRate > 0)) {
       eAllAreas.push({
         area, pT: v.pT, pY: v.pY, pN: v.pN, cT: v.cT, cY: v.cY, cN: v.cN,
         pRate, cRate, delta
@@ -5500,18 +5555,21 @@ function computeWeeklyPptData() {
   // Urutkan penurunan rate efisiensi paling tajam (delta paling negatif)
   eAreas.sort((a, b) => a.delta - b.delta || b.cN - a.cN);
   const top5DropAreas = eAreas.slice(0, 5);
-  const top2DropAreas = eAreas.slice(0, 2);
   const worstEffArea = eAreas[0] || null;
 
-  // Urutkan Top 5 Area Rate Efisiensi Terendah pada Week saat ini (mengecualikan 0%)
-  eAllAreas.sort((a, b) => a.cRate - b.cRate || b.cN - a.cN);
-  const top5LowestEffAreas = eAllAreas.slice(0, 5);
+  // Urutkan seluruh area dari penurunan tertajam / rate terendah agar mudah dibaca di grafik WvW
+  const allAreasChartList = eAllAreas.slice().sort((a, b) => a.delta - b.delta || a.cRate - b.cRate);
+  const top5LowestEffAreas = eAllAreas.slice().filter(a => a.cT > 0 && a.cRate > 0).sort((a, b) => a.cRate - b.cRate || b.cN - a.cN).slice(0, 5);
 
   const tDiff = tCurTotal - tPrevTotal;
   const tPct = tPrevTotal > 0 ? (tDiff / tPrevTotal) * 100 : 0;
   const ePrevRate = ePrevT > 0 ? (ePrevY / ePrevT) * 100 : 0;
   const eCurRate = eCurT > 0 ? (eCurY / eCurT) * 100 : 0;
   const eDelta = eCurRate - ePrevRate;
+
+  const mPrevRate = mPrevT > 0 ? (mPrevY / mPrevT) * 100 : 0;
+  const mCurRate = mCurT > 0 ? (mCurY / mCurT) * 100 : 0;
+  const mDelta = (mPrevT > 0 && mCurT > 0) ? (mCurRate - mPrevRate) : 0;
 
   return {
     katLabel,
@@ -5531,8 +5589,11 @@ function computeWeeklyPptData() {
       prevRange: ePrevMeta ? `${ePrevMeta.minD} s/d ${ePrevMeta.maxD}` : '-',
       curRange: eCurMeta ? `${eCurMeta.minD} s/d ${eCurMeta.maxD}` : '-',
       prevTotal: ePrevT, curTotal: eCurT, prevRate: ePrevRate, curRate: eCurRate, delta: eDelta,
+      mPrevLabel: eMPrevKey ? formatYmShortLabel(eMPrevKey) : '-',
+      mCurLabel: eMCurKey ? formatYmShortLabel(eMCurKey) : '-',
+      mPrevTotal: mPrevT, mCurTotal: mCurT, mPrevRate, mCurRate, mDelta,
       worstArea: worstEffArea,
-      top2DropAreas,
+      allAreasChartList,
       top5DropAreas,
       top5LowestEffAreas
     }
@@ -5614,62 +5675,90 @@ function renderWeeklyPptPreview() {
   `;
 
   const eDeltaCol = ef.delta >= 0 ? 'var(--brand)' : 'var(--rose)';
-  const top2Drop = ef.top2DropAreas || (ef.worstArea ? [ef.worstArea] : []);
+  const mDeltaCol = ef.mDelta >= 0 ? 'var(--brand)' : 'var(--rose)';
+  const wa = ef.worstArea;
+  const areaChartList = ef.allAreasChartList || [];
   s2.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid #0284c7">
       <div>
         <span class="badge" style="background:#e0f2fe;color:#0369a1">SLIDE 2 • RATE EFISIENSI</span>
-        <div style="font-weight:800;font-size:13px;margin-top:4px">Rate Efisiensi ${escapeHtml(d.katLabel)} (${escapeHtml(ef.prevLabel)} vs ${escapeHtml(ef.curLabel)})</div>
+        <div style="font-weight:800;font-size:13px;margin-top:4px">Rate Efisiensi ${escapeHtml(d.katLabel)} (${escapeHtml(ef.prevLabel)} vs ${escapeHtml(ef.curLabel)} &amp; MoM)</div>
       </div>
-      <div style="text-align:right;font-size:11px;color:var(--muted)">
-        <div>${escapeHtml(ef.prevLabel)}: <strong>${ef.prevRate.toFixed(2)}%</strong></div>
-        <div>${escapeHtml(ef.curLabel)}: <strong style="color:${eDeltaCol}">${ef.curRate.toFixed(2)}% (${ef.delta>=0?'+':''}${ef.delta.toFixed(2)}%)</strong></div>
+      <div style="text-align:right;font-size:10.5px;color:var(--muted)">
+        <div>WoW (${escapeHtml(ef.prevLabel)} → ${escapeHtml(ef.curLabel)}): <strong>${ef.prevRate.toFixed(2)}%</strong> → <strong style="color:${eDeltaCol}">${ef.curRate.toFixed(2)}% (${ef.delta>=0?'+':''}${ef.delta.toFixed(2)}%)</strong></div>
+        <div>MoM (${escapeHtml(ef.mPrevLabel)} → ${escapeHtml(ef.mCurLabel)}): <strong>${ef.mPrevRate.toFixed(2)}%</strong> → <strong style="color:${mDeltaCol}">${ef.mCurRate.toFixed(2)}% (${ef.mDelta>=0?'+':''}${ef.mDelta.toFixed(2)}%)</strong></div>
       </div>
     </div>
 
-    <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">Top 2 Area Penurunan Rate Efisiensi Tertajam (${escapeHtml(ef.prevLabel)} vs ${escapeHtml(ef.curLabel)}) &amp; Outlet/GW:</div>
-    ${top2Drop.length ? top2Drop.map((wa, idx) => `
-      <div class="rank-item" style="background:#fef2f2;border-color:#fecaca;margin-bottom:8px">
-        <div class="rank-top">
-          <strong>#${idx+1} PENURUNAN TERTAJAM: ${escapeHtml(wa.area)}</strong>
-          <strong style="color:var(--rose)">▼ ${wa.delta.toFixed(2)}% (${wa.pRate.toFixed(2)}% → ${wa.cRate.toFixed(2)}%)</strong>
+    <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:10px;align-items:start">
+      <div style="background:var(--surface-alt);border:1px solid var(--line);border-radius:8px;padding:8px 10px">
+        <div style="font-size:10.5px;font-weight:800;color:#0369a1;margin-bottom:6px">📊 Pencapaian Seluruh Area (${escapeHtml(ef.prevLabel)} vs ${escapeHtml(ef.curLabel)} • ${areaChartList.length} Area)</div>
+        <div style="max-height:270px;overflow-y:auto;padding-right:4px">
+          ${areaChartList.length ? areaChartList.map(it => {
+            const dCol = it.delta < 0 ? 'var(--rose)' : 'var(--brand)';
+            const pW = Math.min(100, Math.max(0, it.pRate)).toFixed(1);
+            const cW = Math.min(100, Math.max(0, it.cRate)).toFixed(1);
+            return `
+              <div style="margin-bottom:6px;padding-bottom:4px;border-bottom:1px dashed #e2e8f0">
+                <div style="display:flex;justify-content:space-between;font-size:10px;gap:4px">
+                  <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(it.area)}</strong>
+                  <span style="white-space:nowrap;color:${dCol};font-weight:700">${it.pRate.toFixed(1)}% → ${it.cRate.toFixed(1)}% (${it.delta>=0?'+':''}${it.delta.toFixed(1)}%)</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:2px;margin-top:2px">
+                  <div style="height:4px;background:#e2e8f0;border-radius:2px;overflow:hidden"><div style="width:${pW}%;height:100%;background:#94a3b8"></div></div>
+                  <div style="height:4px;background:#e2e8f0;border-radius:2px;overflow:hidden"><div style="width:${cW}%;height:100%;background:${it.delta<0?'#ef4444':'#0284c7'}"></div></div>
+                </div>
+              </div>`;
+          }).join('') : '<div style="font-size:10.5px;color:var(--soft)">Belum ada data area.</div>'}
         </div>
-        <table style="width:100%;border-collapse:collapse;font-size:10.5px;background:#fff;border-radius:6px;overflow:hidden;margin:6px 0;border:1px solid #fecaca">
-          <thead>
-            <tr style="background:#f8fafc;color:var(--muted);border-bottom:1px solid var(--line)">
-              <th style="text-align:left;padding:4px 6px">Week</th>
-              <th style="text-align:center;padding:4px 6px">Total Resi</th>
-              <th style="text-align:center;padding:4px 6px">Efektif</th>
-              <th style="text-align:center;padding:4px 6px">Gagal</th>
-              <th style="text-align:center;padding:4px 6px">Rate</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr style="border-bottom:1px solid #f1f5f9">
-              <td style="padding:4px 6px;font-weight:700">${escapeHtml(ef.prevLabel)}</td>
-              <td style="text-align:center;padding:4px 6px">${wa.pT.toLocaleString()}</td>
-              <td style="text-align:center;padding:4px 6px;color:var(--brand);font-weight:600">${wa.pY.toLocaleString()}</td>
-              <td style="text-align:center;padding:4px 6px">${wa.pN.toLocaleString()}</td>
-              <td style="text-align:center;padding:4px 6px;font-weight:700">${wa.pRate.toFixed(2)}%</td>
-            </tr>
-            <tr style="background:#fef2f2">
-              <td style="padding:4px 6px;font-weight:700">${escapeHtml(ef.curLabel)}</td>
-              <td style="text-align:center;padding:4px 6px;font-weight:600">${wa.cT.toLocaleString()}</td>
-              <td style="text-align:center;padding:4px 6px;color:var(--brand);font-weight:600">${wa.cY.toLocaleString()}</td>
-              <td style="text-align:center;padding:4px 6px;color:var(--rose);font-weight:700">${wa.cN.toLocaleString()}</td>
-              <td style="text-align:center;padding:4px 6px;color:var(--rose);font-weight:800">${wa.cRate.toFixed(2)}%</td>
-            </tr>
-          </tbody>
-        </table>
-        <div class="sub-pill" style="background:#fffbeb;border:1px solid #fde68a;margin-top:6px;flex-direction:column;align-items:flex-start;gap:2px">
-          <div style="font-size:10.5px">⚠️ Outlet/GW Paling Memengaruhi Penurunan: <strong>${wa.topOutlet ? escapeHtml(wa.topOutlet.outlet) : '-'}</strong></div>
-          ${wa.topOutlet ? `
-            <div style="font-size:10px;color:var(--ink)">• ${escapeHtml(ef.prevLabel)}: dari ${wa.topOutlet.pT.toLocaleString()} resi, ${wa.topOutlet.pY.toLocaleString()} efektif &amp; ${wa.topOutlet.pN.toLocaleString()} gagal (${wa.topOutlet.pRate !== null ? 'Rate ' + wa.topOutlet.pRate.toFixed(1) + '%' : 'Belum ada data'})</div>
-            <div style="font-size:10px;color:var(--rose);font-weight:700">• ${escapeHtml(ef.curLabel)}: dari ${wa.topOutlet.cT.toLocaleString()} resi, ${wa.topOutlet.cY.toLocaleString()} efektif &amp; ${wa.topOutlet.cN.toLocaleString()} gagal (Rate ${wa.topOutlet.cRate.toFixed(1)}% • ${wa.topOutlet.areaFailShare.toFixed(1)}% gagal area)</div>
-          ` : '<div style="font-size:10px;color:var(--muted)">Tidak ada data outlet/GW.</div>'}
-        </div>
-        <div style="font-size:10.5px;color:#78350f;margin-top:6px"><em>[Kolom Analisa Penyebab &amp; Rencana Perbaikan — siap diisi di PPT]</em></div>
-      </div>`).join('') : `<div style="text-align:center;color:var(--soft);padding:16px">Belum ada area yang mengalami penurunan rate efisiensi pada 2 week terpilih.</div>`}
+      </div>
+
+      <div>
+        <div style="font-size:11px;font-weight:700;color:var(--rose);margin-bottom:6px">1 Area Penurunan Tertajam (${escapeHtml(ef.prevLabel)} vs ${escapeHtml(ef.curLabel)}):</div>
+        ${wa ? `
+          <div class="rank-item" style="background:#fef2f2;border-color:#fecaca">
+            <div class="rank-top">
+              <strong>#1 ${escapeHtml(wa.area)}</strong>
+              <strong style="color:var(--rose)">▼ ${wa.delta.toFixed(2)}%</strong>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:10px;background:#fff;border-radius:6px;overflow:hidden;margin:6px 0;border:1px solid #fecaca">
+              <thead>
+                <tr style="background:#f8fafc;color:var(--muted);border-bottom:1px solid var(--line)">
+                  <th style="text-align:left;padding:4px 5px">Week</th>
+                  <th style="text-align:center;padding:4px 5px">Resi</th>
+                  <th style="text-align:center;padding:4px 5px">Efektif</th>
+                  <th style="text-align:center;padding:4px 5px">Gagal</th>
+                  <th style="text-align:center;padding:4px 5px">Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom:1px solid #f1f5f9">
+                  <td style="padding:4px 5px;font-weight:700">${escapeHtml(ef.prevLabel)}</td>
+                  <td style="text-align:center;padding:4px 5px">${wa.pT.toLocaleString()}</td>
+                  <td style="text-align:center;padding:4px 5px;color:var(--brand);font-weight:600">${wa.pY.toLocaleString()}</td>
+                  <td style="text-align:center;padding:4px 5px">${wa.pN.toLocaleString()}</td>
+                  <td style="text-align:center;padding:4px 5px;font-weight:700">${wa.pRate.toFixed(2)}%</td>
+                </tr>
+                <tr style="background:#fef2f2">
+                  <td style="padding:4px 5px;font-weight:700">${escapeHtml(ef.curLabel)}</td>
+                  <td style="text-align:center;padding:4px 5px;font-weight:600">${wa.cT.toLocaleString()}</td>
+                  <td style="text-align:center;padding:4px 5px;color:var(--brand);font-weight:600">${wa.cY.toLocaleString()}</td>
+                  <td style="text-align:center;padding:4px 5px;color:var(--rose);font-weight:700">${wa.cN.toLocaleString()}</td>
+                  <td style="text-align:center;padding:4px 5px;color:var(--rose);font-weight:800">${wa.cRate.toFixed(2)}%</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="sub-pill" style="background:#fffbeb;border:1px solid #fde68a;margin-top:6px;flex-direction:column;align-items:flex-start;gap:2px">
+              <div style="font-size:10.5px">⚠️ Outlet/GW Terdampak: <strong>${wa.topOutlet ? escapeHtml(wa.topOutlet.outlet) : '-'}</strong></div>
+              ${wa.topOutlet ? `
+                <div style="font-size:10px;color:var(--ink)">• ${escapeHtml(ef.prevLabel)}: ${wa.topOutlet.pT.toLocaleString()} resi (${wa.topOutlet.pY.toLocaleString()} efektif, ${wa.topOutlet.pN.toLocaleString()} gagal • ${wa.topOutlet.pRate !== null ? wa.topOutlet.pRate.toFixed(1) + '%' : '-'})</div>
+                <div style="font-size:10px;color:var(--rose);font-weight:700">• ${escapeHtml(ef.curLabel)}: ${wa.topOutlet.cT.toLocaleString()} resi (${wa.topOutlet.cY.toLocaleString()} efektif, ${wa.topOutlet.cN.toLocaleString()} gagal • ${wa.topOutlet.cRate.toFixed(1)}%)</div>
+              ` : '<div style="font-size:10px;color:var(--muted)">Tidak ada data outlet/GW.</div>'}
+            </div>
+            <div style="font-size:10px;color:#78350f;margin-top:6px"><em>[Kolom Analisa Penyebab &amp; Rencana Perbaikan — siap diisi di PPT]</em></div>
+          </div>` : `<div style="text-align:center;color:var(--soft);padding:16px">Belum ada area yang mengalami penurunan rate efisiensi pada 2 week terpilih.</div>`}
+      </div>
+    </div>
   `;
 }
 
@@ -5795,103 +5884,146 @@ async function downloadWeeklyPptx() {
       x: 0.35, y: 5.38, w: 9.3, h: 0.18, fontSize: 8, color: C_MUTED
     });
 
-    // ==================== SLIDE 2: RATE EFISIENSI (TOP 2 AREA PENURUNAN TERTAJAM) ====================
+    // ==================== SLIDE 2: RATE EFISIENSI (BULAN VS BULAN, GRAFIK SELURUH AREA WvW, & 1 AREA PENURUNAN TERTAJAM) ====================
     const s2 = pptx.addSlide();
     s2.background = { color: 'FFFFFF' };
     s2.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.68, fill: { color: C_BLUE } });
-    s2.addText(`SLIDE 2 • ANALISA WEEKLY RATE EFISIENSI (${d.katLabel.toUpperCase()})`, {
+    s2.addText(`SLIDE 2 • ANALISA RATE EFISIENSI (${d.katLabel.toUpperCase()})`, {
       x: 0.35, y: 0.09, w: 9.3, h: 0.30, fontSize: 15, bold: true, color: 'FFFFFF', fontFace: 'Arial'
     });
-    s2.addText(`Perbandingan ${d.eff.prevLabel} (${d.eff.prevRange}) vs ${d.eff.curLabel} (${d.eff.curRange}) • Target SLA ≥ 75% • Fokus 2 Area Penurunan Tertajam`, {
+    s2.addText(`Bulan vs Bulan (${d.eff.mPrevLabel} vs ${d.eff.mCurLabel}) • Week vs Week (${d.eff.prevLabel} vs ${d.eff.curLabel}) • Target SLA ≥ 75%`, {
       x: 0.35, y: 0.39, w: 9.3, h: 0.22, fontSize: 9.2, color: 'E0F2FE', fontFace: 'Arial'
     });
 
     const ef = d.eff;
     const eCol = ef.delta >= 0 ? C_GREEN : C_ROSE;
     const eSign = ef.delta >= 0 ? '+' : '';
-    const top2Drop = ef.top2DropAreas || (ef.worstArea ? [ef.worstArea] : []);
-    const wa = top2Drop[0] || null;
-    const wa2 = top2Drop[1] || null;
+    const mCol = ef.mDelta >= 0 ? C_GREEN : C_ROSE;
+    const mSign = ef.mDelta >= 0 ? '+' : '';
+    const wa = ef.worstArea || null;
+
+    // 3 KPI Ringkasan atas: Bulan vs Bulan + Pencapaian Week vs Week + Perubahan WoW
     const kpi2 = [
-      { lbl: `Rate Efisiensi Total (${ef.prevLabel})`, val: `${ef.prevRate.toFixed(2)}%`, sub: `${ef.prevTotal.toLocaleString()} resi ditangani (${ef.prevRange})`, col: C_DARK },
-      { lbl: `Rate Efisiensi Total (${ef.curLabel})`, val: `${ef.curRate.toFixed(2)}%`, sub: `${ef.curTotal.toLocaleString()} resi • Gap ke 75%: ${(ef.curRate - 75 >= 0 ? '+' : '')}${(ef.curRate - 75).toFixed(2)}%`, col: ef.curRate >= 75 ? C_GREEN : C_ROSE },
-      { lbl: `Perubahan (${ef.curLabel} vs ${ef.prevLabel})`, val: `${eSign}${ef.delta.toFixed(2)}%`, sub: wa ? `Top 2 Turun: ${cleanLbl(wa.area)} (${wa.delta.toFixed(2)}%)${wa2 ? ' & ' + cleanLbl(wa2.area) + ' (' + wa2.delta.toFixed(2) + '%)' : ''}` : 'Tidak ada area turun', col: eCol }
+      {
+        lbl: `Ringkasan Bulan vs Bulan (${ef.mPrevLabel} → ${ef.mCurLabel})`,
+        val: `${ef.mPrevRate.toFixed(2)}% → ${ef.mCurRate.toFixed(2)}%`,
+        sub: `Selisih MoM: ${mSign}${ef.mDelta.toFixed(2)}% • ${ef.mCurTotal.toLocaleString()} resi (${ef.mCurLabel})`,
+        col: mCol
+      },
+      {
+        lbl: `Rate Efisiensi Week (${ef.prevLabel} → ${ef.curLabel})`,
+        val: `${ef.prevRate.toFixed(2)}% → ${ef.curRate.toFixed(2)}%`,
+        sub: `${ef.curTotal.toLocaleString()} resi (${ef.curLabel}) • Gap ke 75%: ${(ef.curRate - 75 >= 0 ? '+' : '')}${(ef.curRate - 75).toFixed(2)}%`,
+        col: ef.curRate >= 75 ? C_GREEN : C_ROSE
+      },
+      {
+        lbl: `Perubahan WoW (${ef.curLabel} vs ${ef.prevLabel})`,
+        val: `${eSign}${ef.delta.toFixed(2)}%`,
+        sub: wa ? `Penurunan Tertajam: ${cleanLbl(wa.area)} (${wa.delta.toFixed(2)}%)` : 'Tidak ada area turun',
+        col: eCol
+      }
     ];
     kpi2.forEach((k, i) => {
       const kx = 0.35 + i * 3.13;
-      s2.addShape(pptx.ShapeType.roundRect, { x: kx, y: 0.76, w: 3.02, h: 0.72, rectRadius: 0.06, fill: { color: C_LIGHT }, line: { color: C_BORDER, pt: 1 } });
-      s2.addText(k.lbl, { x: kx + 0.12, y: 0.80, w: 2.78, h: 0.18, fontSize: 8.5, bold: true, color: C_MUTED });
-      s2.addText(k.val, { x: kx + 0.12, y: 0.98, w: 2.78, h: 0.27, fontSize: 14, bold: true, color: k.col });
-      s2.addText(k.sub, { x: kx + 0.12, y: 1.27, w: 2.78, h: 0.17, fontSize: 7.8, color: C_MUTED });
+      s2.addShape(pptx.ShapeType.roundRect, { x: kx, y: 0.76, w: 3.02, h: 0.74, rectRadius: 0.06, fill: { color: C_LIGHT }, line: { color: C_BORDER, pt: 1 } });
+      s2.addText(k.lbl, { x: kx + 0.11, y: 0.80, w: 2.80, h: 0.18, fontSize: 8.1, bold: true, color: C_MUTED });
+      s2.addText(k.val, { x: kx + 0.11, y: 0.99, w: 2.80, h: 0.27, fontSize: 12.2, bold: true, color: k.col });
+      s2.addText(k.sub, { x: kx + 0.11, y: 1.28, w: 2.80, h: 0.17, fontSize: 7.7, color: C_MUTED });
     });
 
-    s2.addText(`TOP 2 AREA PENURUNAN RATE EFISIENSI TERTAJAM (${ef.prevLabel} vs ${ef.curLabel}) & BREAKDOWN OUTLET/GW`, {
-      x: 0.35, y: 1.56, w: 9.3, h: 0.20, fontSize: 9.2, bold: true, color: C_ROSE
+    // Kiri Slide 2: Diagram Pencapaian Seluruh Area Week ke Week (Native Bar Chart)
+    const chartAreas = (ef.allAreasChartList || []).slice(0, 26);
+    s2.addText(`PENCAPAIAN RATE EFISIENSI SELURUH AREA (${ef.prevLabel} vs ${ef.curLabel})`, {
+      x: 0.35, y: 1.58, w: 5.15, h: 0.20, fontSize: 9.0, bold: true, color: C_BLUE
     });
-
-    if (top2Drop.length) {
-      top2Drop.forEach((item, idx) => {
-        const cx = 0.35 + idx * 4.72;
-        const cw = 4.58;
-        s2.addShape(pptx.ShapeType.roundRect, { x: cx, y: 1.80, w: cw, h: 3.54, rectRadius: 0.06, fill: { color: 'FFFFFF' }, line: { color: 'FECACA', pt: 1.4 } });
-        s2.addShape(pptx.ShapeType.rect, { x: cx, y: 1.80, w: cw, h: 0.36, fill: { color: 'FEF2F2' } });
-        s2.addText(`#${idx + 1} ${item.area}`, { x: cx + 0.12, y: 1.85, w: 2.95, h: 0.26, fontSize: 10.5, bold: true, color: C_DARK });
-        s2.addText(`▼ ${item.delta.toFixed(2)}%`, { x: cx + 3.10, y: 1.85, w: 1.36, h: 0.26, align: 'right', fontSize: 10.5, bold: true, color: C_ROSE });
-
-        const areaTblRows = [
-          [
-            { text: 'Week', options: { fill: { color: C_LIGHT }, bold: true, color: C_MUTED, fontSize: 7.6, align: 'left' } },
-            { text: 'Total Resi', options: { fill: { color: C_LIGHT }, bold: true, color: C_MUTED, fontSize: 7.6, align: 'center' } },
-            { text: 'Efektif', options: { fill: { color: C_LIGHT }, bold: true, color: C_MUTED, fontSize: 7.6, align: 'center' } },
-            { text: 'Gagal', options: { fill: { color: C_LIGHT }, bold: true, color: C_MUTED, fontSize: 7.6, align: 'center' } },
-            { text: 'Rate', options: { fill: { color: C_LIGHT }, bold: true, color: C_MUTED, fontSize: 7.6, align: 'center' } }
-          ],
-          [
-            { text: ef.prevLabel, options: { fill: { color: 'FFFFFF' }, bold: true, color: C_DARK, fontSize: 8.0, align: 'left' } },
-            { text: item.pT.toLocaleString(), options: { fill: { color: 'FFFFFF' }, color: C_DARK, fontSize: 8.0, align: 'center' } },
-            { text: item.pY.toLocaleString(), options: { fill: { color: 'FFFFFF' }, color: C_GREEN, bold: true, fontSize: 8.0, align: 'center' } },
-            { text: item.pN.toLocaleString(), options: { fill: { color: 'FFFFFF' }, color: C_DARK, fontSize: 8.0, align: 'center' } },
-            { text: `${item.pRate.toFixed(2)}%`, options: { fill: { color: 'FFFFFF' }, bold: true, color: C_DARK, fontSize: 8.0, align: 'center' } }
-          ],
-          [
-            { text: ef.curLabel, options: { fill: { color: 'FEF2F2' }, bold: true, color: C_DARK, fontSize: 8.0, align: 'left' } },
-            { text: item.cT.toLocaleString(), options: { fill: { color: 'FEF2F2' }, bold: true, color: C_DARK, fontSize: 8.0, align: 'center' } },
-            { text: item.cY.toLocaleString(), options: { fill: { color: 'FEF2F2' }, color: C_GREEN, bold: true, fontSize: 8.0, align: 'center' } },
-            { text: item.cN.toLocaleString(), options: { fill: { color: 'FEF2F2' }, bold: true, color: C_ROSE, fontSize: 8.0, align: 'center' } },
-            { text: `${item.cRate.toFixed(2)}%`, options: { fill: { color: 'FEF2F2' }, bold: true, color: C_ROSE, fontSize: 8.0, align: 'center' } }
-          ]
-        ];
-        s2.addTable(areaTblRows, {
-          x: cx + 0.12, y: 2.24, w: cw - 0.24, h: 0.72,
-          colW: [0.68, 0.90, 0.90, 0.90, 0.96],
-          rowH: [0.23, 0.23, 0.23],
-          border: { type: 'solid', color: 'E2E8F0', pt: 0.5 },
-          margin: [1, 3, 1, 3], valign: 'middle'
-        });
-
-        const wo = item.topOutlet;
-        s2.addShape(pptx.ShapeType.roundRect, { x: cx + 0.12, y: 3.04, w: cw - 0.24, h: 0.96, rectRadius: 0.05, fill: { color: 'FFFBEB' }, line: { color: 'FDE68A', pt: 0.9 } });
-        s2.addText('OUTLET/GW PALING MEMENGARUHI PENURUNAN:', { x: cx + 0.22, y: 3.09, w: cw - 0.44, h: 0.19, fontSize: 8.2, bold: true, color: C_AMBER });
-        s2.addText(wo ? wo.outlet : '-', { x: cx + 0.22, y: 3.28, w: cw - 0.44, h: 0.22, fontSize: 9.8, bold: true, color: C_DARK });
-        s2.addText(
-          wo ? `• ${ef.prevLabel}: ${wo.pT.toLocaleString()} resi | Efektif ${wo.pY.toLocaleString()} | Gagal ${wo.pN.toLocaleString()} (${wo.pRate !== null ? wo.pRate.toFixed(1) + '%' : '-'})\n` +
-               `• ${ef.curLabel}: ${wo.cT.toLocaleString()} resi | Efektif ${wo.cY.toLocaleString()} | Gagal ${wo.cN.toLocaleString()} (${wo.cRate.toFixed(1)}% • ${wo.areaFailShare.toFixed(1)}% gagal area)`
-             : 'Tidak ada data outlet/GW.',
-          { x: cx + 0.22, y: 3.52, w: cw - 0.44, h: 0.44, fontSize: 7.8, color: C_DARK, valign: 'top' }
-        );
-
-        s2.addShape(pptx.ShapeType.roundRect, { x: cx + 0.12, y: 4.08, w: cw - 0.24, h: 1.16, rectRadius: 0.05, fill: { color: C_LIGHT }, line: { color: C_BORDER, pt: 1, dashType: 'dash' } });
-        s2.addText(`ANALISA PENYEBAB & RENCANA PERBAIKAN (${cleanLbl(item.area).toUpperCase()})`, { x: cx + 0.22, y: 4.14, w: cw - 0.44, h: 0.20, fontSize: 8.5, bold: true, color: C_BRAND });
-        s2.addText(
-          `1. Akar Masalah di ${wo ? wo.outlet : item.area} (${wo ? wo.cN.toLocaleString() : item.cN.toLocaleString()} resi gagal dari ${wo ? wo.cT.toLocaleString() : item.cT.toLocaleString()}):\n   [Isi penyebab lonjakan tiket gagal ditangani pada ${ef.curLabel}...]\n` +
-          `2. Langkah Perbaikan & PIC / Target SLA ≥ 75%:\n   [Isi tindakan perbaikan & penanggung jawab]`,
-          { x: cx + 0.22, y: 4.36, w: cw - 0.44, h: 0.84, fontSize: 7.9, color: C_MUTED, valign: 'top' }
-        );
+    s2.addShape(pptx.ShapeType.roundRect, { x: 0.35, y: 1.80, w: 5.15, h: 3.54, rectRadius: 0.06, fill: { color: 'FFFFFF' }, line: { color: C_BORDER, pt: 1 } });
+    if (chartAreas.length) {
+      const aCats = chartAreas.map(a => cleanLbl(a.area));
+      s2.addChart(pptx.ChartType.bar, [
+        { name: ef.prevLabel, labels: aCats, values: chartAreas.map(a => Number(a.pRate.toFixed(2))) },
+        { name: ef.curLabel, labels: aCats, values: chartAreas.map(a => Number(a.cRate.toFixed(2))) }
+      ], {
+        x: 0.40, y: 1.84, w: 5.05, h: 3.46,
+        barDir: 'col', barGrouping: 'clustered', barGapWidthPct: 65,
+        chartColors: ['94A3B8', C_BLUE],
+        showTitle: false,
+        showLegend: true, legendPos: 't', legendFontSize: 8,
+        showValue: false,
+        catAxisLabelFontSize: 6.5, catAxisLabelRotate: -45,
+        valAxisLabelFontSize: 7, valAxisMinVal: 0, valAxisMaxVal: 100,
+        valGridLine: { color: 'E2E8F0', size: 0.5 }
       });
     } else {
-      s2.addShape(pptx.ShapeType.roundRect, { x: 0.35, y: 1.80, w: 9.30, h: 3.54, rectRadius: 0.06, fill: { color: C_LIGHT }, line: { color: C_BORDER, pt: 1 } });
+      s2.addText('Belum ada data area untuk grafik perbandingan.', {
+        x: 0.5, y: 3.2, w: 4.8, h: 0.4, align: 'center', fontSize: 9.5, color: C_MUTED
+      });
+    }
+
+    // Kanan Slide 2: Fokus 1 Area Penurunan Rate Efisiensi Tertajam + Outlet/GW + Analisa
+    s2.addText(`FOKUS 1 AREA PENURUNAN RATE TERTAJAM (${ef.prevLabel} vs ${ef.curLabel})`, {
+      x: 5.65, y: 1.58, w: 4.00, h: 0.20, fontSize: 9.0, bold: true, color: C_ROSE
+    });
+
+    if (wa) {
+      const cx = 5.65, cw = 4.00;
+      s2.addShape(pptx.ShapeType.roundRect, { x: cx, y: 1.80, w: cw, h: 3.54, rectRadius: 0.06, fill: { color: 'FFFFFF' }, line: { color: 'FECACA', pt: 1.4 } });
+      s2.addShape(pptx.ShapeType.rect, { x: cx, y: 1.80, w: cw, h: 0.36, fill: { color: 'FEF2F2' } });
+      s2.addText(`#1 ${wa.area}`, { x: cx + 0.12, y: 1.85, w: 2.45, h: 0.26, fontSize: 10.5, bold: true, color: C_DARK });
+      s2.addText(`▼ ${wa.delta.toFixed(2)}%`, { x: cx + 2.60, y: 1.85, w: 1.28, h: 0.26, align: 'right', fontSize: 10.5, bold: true, color: C_ROSE });
+
+      const areaTblRows = [
+        [
+          { text: 'Week', options: { fill: { color: C_LIGHT }, bold: true, color: C_MUTED, fontSize: 7.4, align: 'left' } },
+          { text: 'Resi', options: { fill: { color: C_LIGHT }, bold: true, color: C_MUTED, fontSize: 7.4, align: 'center' } },
+          { text: 'Efektif', options: { fill: { color: C_LIGHT }, bold: true, color: C_MUTED, fontSize: 7.4, align: 'center' } },
+          { text: 'Gagal', options: { fill: { color: C_LIGHT }, bold: true, color: C_MUTED, fontSize: 7.4, align: 'center' } },
+          { text: 'Rate', options: { fill: { color: C_LIGHT }, bold: true, color: C_MUTED, fontSize: 7.4, align: 'center' } }
+        ],
+        [
+          { text: ef.prevLabel, options: { fill: { color: 'FFFFFF' }, bold: true, color: C_DARK, fontSize: 7.8, align: 'left' } },
+          { text: wa.pT.toLocaleString(), options: { fill: { color: 'FFFFFF' }, color: C_DARK, fontSize: 7.8, align: 'center' } },
+          { text: wa.pY.toLocaleString(), options: { fill: { color: 'FFFFFF' }, color: C_GREEN, bold: true, fontSize: 7.8, align: 'center' } },
+          { text: wa.pN.toLocaleString(), options: { fill: { color: 'FFFFFF' }, color: C_DARK, fontSize: 7.8, align: 'center' } },
+          { text: `${wa.pRate.toFixed(2)}%`, options: { fill: { color: 'FFFFFF' }, bold: true, color: C_DARK, fontSize: 7.8, align: 'center' } }
+        ],
+        [
+          { text: ef.curLabel, options: { fill: { color: 'FEF2F2' }, bold: true, color: C_DARK, fontSize: 7.8, align: 'left' } },
+          { text: wa.cT.toLocaleString(), options: { fill: { color: 'FEF2F2' }, bold: true, color: C_DARK, fontSize: 7.8, align: 'center' } },
+          { text: wa.cY.toLocaleString(), options: { fill: { color: 'FEF2F2' }, color: C_GREEN, bold: true, fontSize: 7.8, align: 'center' } },
+          { text: wa.cN.toLocaleString(), options: { fill: { color: 'FEF2F2' }, bold: true, color: C_ROSE, fontSize: 7.8, align: 'center' } },
+          { text: `${wa.cRate.toFixed(2)}%`, options: { fill: { color: 'FEF2F2' }, bold: true, color: C_ROSE, fontSize: 7.8, align: 'center' } }
+        ]
+      ];
+      s2.addTable(areaTblRows, {
+        x: cx + 0.12, y: 2.24, w: cw - 0.24, h: 0.72,
+        colW: [0.62, 0.72, 0.78, 0.72, 0.92],
+        rowH: [0.23, 0.23, 0.23],
+        border: { type: 'solid', color: 'E2E8F0', pt: 0.5 },
+        margin: [1, 2, 1, 2], valign: 'middle'
+      });
+
+      const wo = wa.topOutlet;
+      s2.addShape(pptx.ShapeType.roundRect, { x: cx + 0.12, y: 3.04, w: cw - 0.24, h: 0.98, rectRadius: 0.05, fill: { color: 'FFFBEB' }, line: { color: 'FDE68A', pt: 0.9 } });
+      s2.addText('OUTLET/GW PALING MEMENGARUHI PENURUNAN:', { x: cx + 0.20, y: 3.09, w: cw - 0.40, h: 0.18, fontSize: 7.9, bold: true, color: C_AMBER });
+      s2.addText(wo ? wo.outlet : '-', { x: cx + 0.20, y: 3.27, w: cw - 0.40, h: 0.22, fontSize: 9.5, bold: true, color: C_DARK });
+      s2.addText(
+        wo ? `• ${ef.prevLabel}: ${wo.pT.toLocaleString()} resi | Efektif ${wo.pY.toLocaleString()} | Gagal ${wo.pN.toLocaleString()} (${wo.pRate !== null ? wo.pRate.toFixed(1) + '%' : '-'})\n` +
+             `• ${ef.curLabel}: ${wo.cT.toLocaleString()} resi | Efektif ${wo.cY.toLocaleString()} | Gagal ${wo.cN.toLocaleString()} (${wo.cRate.toFixed(1)}% • ${wo.areaFailShare.toFixed(1)}% gagal)`
+           : 'Tidak ada data outlet/GW.',
+        { x: cx + 0.20, y: 3.51, w: cw - 0.40, h: 0.46, fontSize: 7.5, color: C_DARK, valign: 'top' }
+      );
+
+      s2.addShape(pptx.ShapeType.roundRect, { x: cx + 0.12, y: 4.10, w: cw - 0.24, h: 1.14, rectRadius: 0.05, fill: { color: C_LIGHT }, line: { color: C_BORDER, pt: 1, dashType: 'dash' } });
+      s2.addText(`ANALISA PENYEBAB & ACTION PLAN (${cleanLbl(wa.area).toUpperCase()})`, { x: cx + 0.20, y: 4.15, w: cw - 0.40, h: 0.19, fontSize: 8.1, bold: true, color: C_BRAND });
+      s2.addText(
+        `1. Akar Masalah (${wo ? wo.outlet : wa.area}):\n   [Isi penyebab lonjakan gagal pada ${ef.curLabel}...]\n` +
+        `2. Rencana Perbaikan & PIC / Target ≥ 75%:\n   [Isi tindakan & penanggung jawab]`,
+        { x: cx + 0.20, y: 4.36, w: cw - 0.40, h: 0.84, fontSize: 7.6, color: C_MUTED, valign: 'top' }
+      );
+    } else {
+      s2.addShape(pptx.ShapeType.roundRect, { x: 5.65, y: 1.80, w: 4.00, h: 3.54, rectRadius: 0.06, fill: { color: C_LIGHT }, line: { color: C_BORDER, pt: 1 } });
       s2.addText('Tidak ada area yang mengalami penurunan rate efisiensi pada perbandingan 2 week terpilih.', {
-        x: 0.6, y: 3.2, w: 8.8, h: 0.6, align: 'center', fontSize: 11, color: C_MUTED
+        x: 5.85, y: 3.2, w: 3.60, h: 0.6, align: 'center', fontSize: 10, color: C_MUTED
       });
     }
 
