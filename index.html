@@ -250,6 +250,20 @@ tr:hover td{background:#fafcfb}
         </div>
         <div class="top-actions">
           <span class="update-chip" id="topLastUpdateChip" title="Waktu update data terakhir"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span id="topLastUpdateText">Last update: -</span></span>
+          <div class="dd-wrap" style="display:inline-block">
+            <button type="button" class="btn btn-sm" id="btnRawDataFeishu" onclick="toggleDropdown('dropdownRawDataLinks', event)" title="Pilih Raw Data Tiket Komplain di Feishu Sheets berdasarkan periode bulan" style="border-color:#93c5fd;background:#eff6ff;color:#1d4ed8">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg> Raw Data Tiket Komplain ▾
+            </button>
+            <div class="dd-menu" id="dropdownRawDataLinks" style="left:auto;right:0;min-width:270px;width:auto">
+              <div style="font-size:11px;font-weight:700;color:var(--muted);padding:2px 6px 6px;border-bottom:1px solid var(--line-soft);margin-bottom:6px">Shortcut Raw Data Feishu Sheets (2026)</div>
+              <a href="https://jetcargo.sg.feishu.cn/sheets/FqOJslE1Nh9daytdVe0lH6ZCgOI" target="_blank" rel="noopener noreferrer" class="preset-btn" onclick="document.getElementById('dropdownRawDataLinks').classList.remove('show')" style="display:flex;align-items:center;justify-content:space-between;text-decoration:none;gap:10px"><span><strong>Bulan 1–2</strong> (Jan–Feb)</span><span style="color:#1d4ed8;font-weight:700">Buka ↗</span></a>
+              <a href="https://jetcargo.sg.feishu.cn/sheets/FVGfsJVivh84IAt1f8QlkjiIgTf" target="_blank" rel="noopener noreferrer" class="preset-btn" onclick="document.getElementById('dropdownRawDataLinks').classList.remove('show')" style="display:flex;align-items:center;justify-content:space-between;text-decoration:none;gap:10px"><span><strong>Bulan 3–4</strong> (Mar–Apr)</span><span style="color:#1d4ed8;font-weight:700">Buka ↗</span></a>
+              <a href="https://jetcargo.sg.feishu.cn/sheets/Epu6skINWhaBFotBSIVlKG90gP9" target="_blank" rel="noopener noreferrer" class="preset-btn" onclick="document.getElementById('dropdownRawDataLinks').classList.remove('show')" style="display:flex;align-items:center;justify-content:space-between;text-decoration:none;gap:10px"><span><strong>Bulan 5–6</strong> (Mei–Jun)</span><span style="color:#1d4ed8;font-weight:700">Buka ↗</span></a>
+              <a href="https://jetcargo.sg.feishu.cn/sheets/LN8Fsc7c1hJS3kta3BTlpnXUgMz" target="_blank" rel="noopener noreferrer" class="preset-btn" onclick="document.getElementById('dropdownRawDataLinks').classList.remove('show')" style="display:flex;align-items:center;justify-content:space-between;text-decoration:none;gap:10px"><span><strong>Bulan 7–8</strong> (Jul–Agu)</span><span style="color:#1d4ed8;font-weight:700">Buka ↗</span></a>
+              <a href="https://jetcargo.sg.feishu.cn/sheets/R1hgsoRYJhWFuJtlQUSlF97JgMk" target="_blank" rel="noopener noreferrer" class="preset-btn" onclick="document.getElementById('dropdownRawDataLinks').classList.remove('show')" style="display:flex;align-items:center;justify-content:space-between;text-decoration:none;gap:10px"><span><strong>Bulan 9–10</strong> (Sep–Okt)</span><span style="color:#1d4ed8;font-weight:700">Buka ↗</span></a>
+              <a href="https://jetcargo.sg.feishu.cn/sheets/TMEisM1UzhiH5FtACBulYCzCgB1" target="_blank" rel="noopener noreferrer" class="preset-btn" onclick="document.getElementById('dropdownRawDataLinks').classList.remove('show')" style="display:flex;align-items:center;justify-content:space-between;text-decoration:none;gap:10px"><span><strong>Bulan 11–12</strong> (Nov–Des)</span><span style="color:#1d4ed8;font-weight:700">Buka ↗</span></a>
+            </div>
+          </div>
           <button type="button" class="btn btn-sm btn-primary" id="btnSyncDatabase" onclick="syncFeishuDatabaseNow()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Sinkronisasi Database</button>
           <button type="button" class="btn btn-sm" onclick="checkServerJsonUpdate(true, true)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Cek Update Server</button>
           <button type="button" class="btn btn-sm btn-soft" onclick="copyDashboardImage()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Salin Gambar</button>
@@ -763,7 +777,20 @@ tr:hover td{background:#fafcfb}
             <div style="font-weight:800;font-size:13px">Rumus Rate Komplain per 10.000: <span style="color:var(--brand)">(Total Komplain ÷ Total Tiket Ditangani Tab 4) × 10.000</span></div>
             <div style="font-size:11px;color:var(--muted)" id="crPlatformVolumeHint">Pembagi volume otomatis mengikuti kategori platform pada Tab 4 (Volume_Data).</div>
           </div>
-          <span class="badge badge-neutral" id="crSourceBadge">Sumber: Trend_Data &amp; Volume_Data</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="dd-wrap" style="min-width:255px">
+              <button type="button" class="dd-btn" id="btnCrVolPlatform" onclick="toggleDropdown('dropdownCrVolPlatformList', event)" title="Filter khusus kolom Platform pada Volume_Data (Tab 4)">
+                <span class="dd-btn-main"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg><span class="dd-txt" id="crVolPlatformLabel">Volume Platform: Otomatis (Tab 4)</span></span>
+                <span>▾</span>
+              </button>
+              <div class="dd-menu" id="dropdownCrVolPlatformList" style="left:auto;right:0;min-width:280px">
+                <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">Filter Platform Volume_Data (Pembagi Tab 4):</div>
+                <button type="button" class="preset-btn" onclick="resetVolumePlatformFilter('cr')" style="font-weight:700;background:var(--brand-soft);color:var(--brand);margin-bottom:6px">↺ Mode Otomatis (Default Tanpa Duplikat)</button>
+                <div class="dd-list" id="checkboxContainerCrVolPlatform"></div>
+              </div>
+            </div>
+            <span class="badge badge-neutral" id="crSourceBadge">Sumber: Trend_Data &amp; Volume_Data</span>
+          </div>
         </div>
 
         <div class="grid-kpi-4">
@@ -849,7 +876,20 @@ tr:hover td{background:#fafcfb}
             <div style="font-weight:800;font-size:13px">Rumus Rate Denda per 10.000: <span style="color:var(--brand)">(Total Pembagian Pembebanan Resi Denda ÷ Total Tiket Ditangani Tab 4) × 10.000</span></div>
             <div style="font-size:11px;color:var(--muted)" id="prPlatformVolumeHint">Filter khusus Tab 3 (Tanggal, Platform, Area, Penanggung Jawab, Jenis Kesalahan Level 1) + Nominal Denda.</div>
           </div>
-          <span class="badge badge-neutral" id="prSourceBadge">Sumber: Penalty_Data &amp; Volume_Data</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="dd-wrap" style="min-width:255px">
+              <button type="button" class="dd-btn" id="btnPrVolPlatform" onclick="toggleDropdown('dropdownPrVolPlatformList', event)" title="Filter khusus kolom Platform pada Volume_Data (Tab 4)">
+                <span class="dd-btn-main"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg><span class="dd-txt" id="prVolPlatformLabel">Volume Platform: Otomatis (Tab 4)</span></span>
+                <span>▾</span>
+              </button>
+              <div class="dd-menu" id="dropdownPrVolPlatformList" style="left:auto;right:0;min-width:280px">
+                <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">Filter Platform Volume_Data (Pembagi Tab 4):</div>
+                <button type="button" class="preset-btn" onclick="resetVolumePlatformFilter('pr')" style="font-weight:700;background:var(--brand-soft);color:var(--brand);margin-bottom:6px">↺ Mode Otomatis (Default Tanpa Duplikat)</button>
+                <div class="dd-list" id="checkboxContainerPrVolPlatform"></div>
+              </div>
+            </div>
+            <span class="badge badge-neutral" id="prSourceBadge">Sumber: Penalty_Data &amp; Volume_Data</span>
+          </div>
         </div>
 
         <div class="grid-kpi-5">
@@ -871,7 +911,7 @@ tr:hover td{background:#fafcfb}
           <div class="card">
             <div class="kpi-label"><span>Total Tiket Ditangani</span></div>
             <div class="kpi-val" style="color:var(--brand)" id="prKpiVolume">0</div>
-            <div class="kpi-sub">dari Volume_Data (Tab 4)</div>
+            <div class="kpi-sub" id="prKpiVolumeSub">dari Volume_Data (Tab 4)</div>
           </div>
           <div class="card" style="border-color:#fecaca;background:linear-gradient(135deg,#fef2f2 0%,#ffffff 100%)">
             <div class="kpi-label"><span>Area Denda Tertinggi</span><span class="badge badge-bad">⚠️ Warning Tertinggi</span></div>
@@ -2464,6 +2504,7 @@ function resetAllFilters() {
     if (inp) { inp.value = ''; filterCheckboxList(t); }
     document.querySelectorAll('.checkbox-' + t).forEach(cb => cb.checked = true);
   });
+  resetVolumePlatformState('cr');
   const sInput = document.getElementById('summarySearchInput');
   if (sInput) sInput.value = '';
   applyFilters();
@@ -2643,6 +2684,7 @@ function resetPenaltyFilters() {
     if (inp) { inp.value = ''; filterCheckboxList(t); }
     document.querySelectorAll('.checkbox-' + t).forEach(cb => cb.checked = true);
   });
+  resetVolumePlatformState('pr');
   const sInput = document.getElementById('prAreaSearchInput');
   if (sInput) sInput.value = '';
   applyPenaltyFilters();
@@ -2665,15 +2707,107 @@ function filterPenaltyRows(rows, sDate, eDate, pSet, aSet, pjSet, l1Set) {
 }
 
 // Ambil pembagi volume dari Tab 4 (Volume_Data) sesuai kategori platform pada Tab 4:
-// - Jika filter Platform = Semua Platform -> pakai "Paket E-commerce 电商件" jika ada pada bulan/tanggal tsb, atau jumlah platform e-commerce jika bulan tsb belum punya baris "Paket E-commerce 电商件" (contoh Feb/Mar 2026)
-// - Jika filter Platform spesifik dipilih -> cocokkan dengan platform Tab 4 (Shopee, TikTok, Lazada)
-function computeVolumeDenominator(sDate, eDate, pSet, aSet, groupKeyFn) {
+// - Jika filter khusus Volume_Data dipilih (volPSet non-null) -> gunakan pilihan Platform Volume_Data tersebut secara langsung
+// - Jika mode Otomatis dan filter Platform global = Semua Platform -> pakai "Paket E-commerce 电商件" jika ada pada bulan/tanggal tsb, atau jumlah platform e-commerce jika bulan tsb belum punya baris "Paket E-commerce 电商件" (contoh Feb/Mar 2026)
+// - Jika mode Otomatis dan filter Platform global spesifik dipilih -> cocokkan dengan platform Tab 4 (Shopee, TikTok, Lazada)
+const volumePlatformFilterState = {
+  cr: { manual: false, selected: new Set() },
+  pr: { manual: false, selected: new Set() }
+};
+
+function getVolumePlatformOptions() {
+  const baseOrder = ['Paket E-commerce 电商件', 'Shopee', 'TikTok', 'Lazada'];
+  const found = new Set(baseOrder);
+  for (let i = 0; i < volumeSheetData.length; i++) {
+    const p = cleanBlankText(volumeSheetData[i]?.Platform);
+    if (p) found.add(p);
+  }
+  const rest = Array.from(found).filter(x => !baseOrder.includes(x)).sort();
+  return [...baseOrder.filter(x => found.has(x)), ...rest];
+}
+
+function populateVolumePlatformDropdowns() {
+  const opts = getVolumePlatformOptions();
+  ['cr', 'pr'].forEach(scope => {
+    const containerId = scope === 'cr' ? 'checkboxContainerCrVolPlatform' : 'checkboxContainerPrVolPlatform';
+    const c = document.getElementById(containerId);
+    if (!c) return;
+    const st = volumePlatformFilterState[scope];
+    const frag = document.createDocumentFragment();
+    opts.forEach(item => {
+      const label = document.createElement('label');
+      label.className = 'item-row';
+      const safe = escapeHtml(item);
+      const isChk = st.manual && st.selected.has(item);
+      label.innerHTML = `<input type="checkbox" value="${safe}" ${isChk ? 'checked' : ''} onchange="onVolumePlatformCheckboxChange('${scope}')" class="checkbox-vol-${scope}"><span>${safe}</span>`;
+      frag.appendChild(label);
+    });
+    c.innerHTML = '';
+    c.appendChild(frag);
+    updateVolumePlatformLabel(scope);
+  });
+}
+
+function resetVolumePlatformState(scope) {
+  const st = volumePlatformFilterState[scope];
+  if (!st) return;
+  st.manual = false;
+  st.selected = new Set();
+  document.querySelectorAll('.checkbox-vol-' + scope).forEach(cb => cb.checked = false);
+  updateVolumePlatformLabel(scope);
+}
+
+function resetVolumePlatformFilter(scope) {
+  resetVolumePlatformState(scope);
+  const ddId = scope === 'cr' ? 'dropdownCrVolPlatformList' : 'dropdownPrVolPlatformList';
+  document.getElementById(ddId)?.classList.remove('show');
+  if (scope === 'cr') applyFilters();
+  else applyPenaltyFilters();
+}
+
+function onVolumePlatformCheckboxChange(scope) {
+  const st = volumePlatformFilterState[scope];
+  const checked = Array.from(document.querySelectorAll('.checkbox-vol-' + scope + ':checked')).map(cb => cb.value);
+  if (checked.length === 0) {
+    st.manual = false;
+    st.selected = new Set();
+  } else {
+    st.manual = true;
+    st.selected = new Set(checked);
+  }
+  updateVolumePlatformLabel(scope);
+  if (scope === 'cr') applyFilters();
+  else applyPenaltyFilters();
+}
+
+function getActiveVolumePlatformSet(scope) {
+  const st = volumePlatformFilterState[scope];
+  if (!st || !st.manual || st.selected.size === 0) return null;
+  return st.selected;
+}
+
+function updateVolumePlatformLabel(scope) {
+  const lblId = scope === 'cr' ? 'crVolPlatformLabel' : 'prVolPlatformLabel';
+  const el = document.getElementById(lblId);
+  if (!el) return;
+  const st = volumePlatformFilterState[scope];
+  if (!st || !st.manual || st.selected.size === 0) {
+    el.textContent = 'Volume Platform: Otomatis (Tab 4)';
+  } else if (st.selected.size === 1) {
+    el.textContent = `Volume: ${Array.from(st.selected)[0]}`;
+  } else {
+    el.textContent = `Volume: ${st.selected.size} platform`;
+  }
+}
+
+function computeVolumeDenominator(sDate, eDate, pSet, aSet, groupKeyFn, volPSet) {
   const peMonthSet = new Set();
   for (let i = 0; i < volumeSheetData.length; i++) {
     const r = volumeSheetData[i];
     if (r.Platform === 'Paket E-commerce 电商件' && r.Tanggal) peMonthSet.add(r.Tanggal.slice(0, 7));
   }
-  const useAllPlatforms = !pSet;
+  const hasExplicitVolFilter = !!(volPSet && volPSet.size > 0);
+  const useAllPlatforms = !hasExplicitVolFilter && !pSet;
   const outMap = new Map();
   let totalVol = 0;
   for (let i = 0; i < volumeSheetData.length; i++) {
@@ -2682,7 +2816,9 @@ function computeVolumeDenominator(sDate, eDate, pSet, aSet, groupKeyFn) {
     if (eDate && r.Tanggal > eDate) continue;
     if (aSet && !aSet.has(r.Area)) continue;
     const ym = r.Tanggal ? r.Tanggal.slice(0, 7) : '';
-    if (useAllPlatforms) {
+    if (hasExplicitVolFilter) {
+      if (!volPSet.has(r.Platform)) continue;
+    } else if (useAllPlatforms) {
       if (peMonthSet.has(ym)) {
         if (r.Platform !== 'Paket E-commerce 电商件') continue;
       } else {
@@ -3966,7 +4102,8 @@ function renderComplaintRateTrendChart(data, sDate, eDate, pSet, aSet) {
     const k = keyFn(data[i]);
     if (k) compAgg.set(k, (compAgg.get(k) || 0) + (Number(data[i].Count) || 0));
   }
-  const volAgg = computeVolumeDenominator(sDate, eDate, pSet, aSet, keyFn).map;
+  const volPSet = getActiveVolumePlatformSet('cr');
+  const volAgg = computeVolumeDenominator(sDate, eDate, pSet, aSet, keyFn, volPSet).map;
   const keys = Array.from(new Set([...compAgg.keys(), ...volAgg.keys()])).sort();
   const validKeys = keys.filter(k => (volAgg.get(k) || 0) > 0);
   const missingVolKeys = keys.filter(k => (compAgg.get(k) || 0) > 0 && (volAgg.get(k) || 0) <= 0);
@@ -4014,18 +4151,35 @@ function renderComplaintRateView(data, prevData, sDate, eDate, pSet, aSet, prevS
     platComp.set(r.Platform, (platComp.get(r.Platform) || 0) + c);
     if (!isEmptyOrDummyArea(r.Area)) areaComp.set(r.Area, (areaComp.get(r.Area) || 0) + c);
   }
-  const volAreaRes = computeVolumeDenominator(sDate, eDate, pSet, aSet, r => r.Area);
+  const volPSet = getActiveVolumePlatformSet('cr');
+  const volAreaRes = computeVolumeDenominator(sDate, eDate, pSet, aSet, r => r.Area, volPSet);
   const totalVol = volAreaRes.totalVol;
   const curRate = totalVol > 0 ? (totalComp / totalVol) * 10000 : 0;
 
   let prevComp = 0;
   for (let i = 0; i < prevData.length; i++) prevComp += Number(prevData[i].Count) || 0;
-  const prevVol = (prevStart || prevEnd) ? computeVolumeDenominator(prevStart, prevEnd, pSet, aSet, null).totalVol : 0;
+  const prevVol = (prevStart || prevEnd) ? computeVolumeDenominator(prevStart, prevEnd, pSet, aSet, null, volPSet).totalVol : 0;
   const prevRate = prevVol > 0 ? (prevComp / prevVol) * 10000 : 0;
 
   document.getElementById('crKpiRate').textContent = curRate.toFixed(2);
   document.getElementById('crKpiComplaints').textContent = totalComp.toLocaleString();
   document.getElementById('crKpiVolume').textContent = Math.round(totalVol).toLocaleString();
+  const volSubEl = document.getElementById('crKpiVolumeSub');
+  if (volSubEl) {
+    if (volPSet && volPSet.size > 0) {
+      volSubEl.textContent = `Volume_Data: ${Array.from(volPSet).join(', ')}`;
+    } else if (pSet && pSet.size > 0) {
+      volSubEl.textContent = `Volume_Data: ikut filter global`;
+    } else {
+      volSubEl.textContent = `dari Volume_Data (Tab 4 • Otomatis)`;
+    }
+  }
+  const crHintEl = document.getElementById('crPlatformVolumeHint');
+  if (crHintEl) {
+    crHintEl.textContent = (volPSet && volPSet.size > 0)
+      ? `Pembagi volume difilter khusus Platform Volume_Data: ${Array.from(volPSet).join(', ')}.`
+      : `Pembagi volume otomatis mengikuti kategori platform pada Tab 4 (Volume_Data).`;
+  }
   const deltaEl = document.getElementById('crRateDelta');
   if (prevRate > 0) {
     const diff = curRate - prevRate;
@@ -4057,15 +4211,16 @@ function renderComplaintRateView(data, prevData, sDate, eDate, pSet, aSet, prevS
 
   // Platform chart per kategori platform Tab 4
   const volPlatMap = new Map();
+  const activePlatFilter = (volPSet && volPSet.size > 0) ? volPSet : pSet;
   for (let i = 0; i < volumeSheetData.length; i++) {
     const r = volumeSheetData[i];
     if (sDate && r.Tanggal < sDate) continue;
     if (eDate && r.Tanggal > eDate) continue;
     if (aSet && !aSet.has(r.Area)) continue;
-    if (pSet && !pSet.has(r.Platform)) continue;
+    if (activePlatFilter && !activePlatFilter.has(r.Platform)) continue;
     volPlatMap.set(r.Platform, (volPlatMap.get(r.Platform) || 0) + (Number(r.Volume) || 0));
   }
-  const tab4Plats = ['Paket E-commerce 电商件', 'Shopee', 'TikTok', 'Lazada'];
+  const tab4Plats = getVolumePlatformOptions();
   const pLabels = [], pRates = [];
   tab4Plats.forEach(pl => {
     const v = volPlatMap.get(pl) || 0;
@@ -4111,7 +4266,8 @@ function renderPenaltyRateTrendChart(data, sDate, eDate, pSet, aSet) {
     const k = keyFn(data[i]);
     if (k) penAgg.set(k, (penAgg.get(k) || 0) + (Number(data[i].Pembagian) || 0));
   }
-  const volAgg = computeVolumeDenominator(sDate, eDate, pSet, aSet, keyFn).map;
+  const volPSet = getActiveVolumePlatformSet('pr');
+  const volAgg = computeVolumeDenominator(sDate, eDate, pSet, aSet, keyFn, volPSet).map;
   const keys = Array.from(new Set([...penAgg.keys(), ...volAgg.keys()])).sort();
   const validKeys = keys.filter(k => (volAgg.get(k) || 0) > 0);
   const labels = validKeys.map(k => currentPrTrendMode === 'weekly' ? k.replace(/^\d{4}-/, '') : k);
@@ -4167,13 +4323,14 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
     const pm = pjMap.get(r.PenanggungJawab); pm.pemb += pb; pm.nom += nm;
   }
 
-  const volAreaRes = computeVolumeDenominator(sDate, eDate, pSet, aSet, r => r.Area);
+  const volPSet = getActiveVolumePlatformSet('pr');
+  const volAreaRes = computeVolumeDenominator(sDate, eDate, pSet, aSet, r => r.Area, volPSet);
   const totalVol = volAreaRes.totalVol;
   const curRate = totalVol > 0 ? (totalPemb / totalVol) * 10000 : 0;
 
   let prevPemb = 0;
   for (let i = 0; i < prevData.length; i++) prevPemb += Number(prevData[i].Pembagian) || 0;
-  const prevVol = (prevStart || prevEnd) ? computeVolumeDenominator(prevStart, prevEnd, pSet, aSet, null).totalVol : 0;
+  const prevVol = (prevStart || prevEnd) ? computeVolumeDenominator(prevStart, prevEnd, pSet, aSet, null, volPSet).totalVol : 0;
   const prevRate = prevVol > 0 ? (prevPemb / prevVol) * 10000 : 0;
 
   document.getElementById('prKpiRate').textContent = curRate.toFixed(2);
@@ -4181,6 +4338,22 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
   document.getElementById('prKpiNominal').textContent = fmtRupiah(totalNom);
   document.getElementById('prKpiNominalPerTicket').textContent = totalVol > 0 ? `Rp ${Math.round(totalNom / totalVol).toLocaleString('id-ID')} / paket ditangani` : 'Rp 0 / paket ditangani';
   document.getElementById('prKpiVolume').textContent = Math.round(totalVol).toLocaleString();
+  const prVolSubEl = document.getElementById('prKpiVolumeSub');
+  if (prVolSubEl) {
+    if (volPSet && volPSet.size > 0) {
+      prVolSubEl.textContent = `Volume_Data: ${Array.from(volPSet).join(', ')}`;
+    } else if (pSet && pSet.size > 0) {
+      prVolSubEl.textContent = `Volume_Data: ikut filter denda`;
+    } else {
+      prVolSubEl.textContent = `dari Volume_Data (Tab 4 • Otomatis)`;
+    }
+  }
+  const prHintEl = document.getElementById('prPlatformVolumeHint');
+  if (prHintEl) {
+    prHintEl.textContent = (volPSet && volPSet.size > 0)
+      ? `Filter Tab 3 aktif • Pembagi Volume_Data difilter khusus: ${Array.from(volPSet).join(', ')}.`
+      : `Filter khusus Tab 3 (Tanggal, Platform, Area, Penanggung Jawab, Jenis Kesalahan Level 1) + Nominal Denda.`;
+  }
 
   const deltaEl = document.getElementById('prRateDelta');
   if (prevRate > 0) {
@@ -4241,15 +4414,16 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
 
   // Platform chart per kategori platform Tab 4
   const volPlatMap = new Map();
+  const activePenPlatFilter = (volPSet && volPSet.size > 0) ? volPSet : pSet;
   for (let i = 0; i < volumeSheetData.length; i++) {
     const r = volumeSheetData[i];
     if (sDate && r.Tanggal < sDate) continue;
     if (eDate && r.Tanggal > eDate) continue;
     if (aSet && !aSet.has(r.Area)) continue;
-    if (pSet && !pSet.has(r.Platform)) continue;
+    if (activePenPlatFilter && !activePenPlatFilter.has(r.Platform)) continue;
     volPlatMap.set(r.Platform, (volPlatMap.get(r.Platform) || 0) + (Number(r.Volume) || 0));
   }
-  const tab4Plats = ['Paket E-commerce 电商件', 'Shopee', 'TikTok', 'Lazada'];
+  const tab4Plats = getVolumePlatformOptions();
   const pLabels = [], pRates = [];
   tab4Plats.forEach(pl => {
     const v = volPlatMap.get(pl) || 0;
@@ -6199,6 +6373,7 @@ function refreshAllUI() {
   populateMonthOptions();
   populatePenaltyDropdowns();
   populatePenMonthOptions();
+  populateVolumePlatformDropdowns();
   applyFilters();
   applyPenaltyFilters();
   if (currentActiveView === 'hqInsight') renderHqInsightView();
