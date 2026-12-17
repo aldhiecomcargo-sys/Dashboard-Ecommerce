@@ -1778,7 +1778,74 @@ async function fetchServerSnapshotJson() {
 }
 
 const FEISHU_SPREADSHEET_TOKEN = 'Oi4vsCckDhxQbDtrlCLlSBnHgjA';
-const FEISHU_SYNC_ENDPOINT = '/.netlify/functions/sync-feishu-sheets';
+const FEISHU_SYNC_NETLIFY_ENDPOINT = '/.netlify/functions/sync-feishu-sheets';
+const FEISHU_SYNC_SUPABASE_FN = 'sync-feishu-sheets';
+
+async function callFeishuSyncBackend(clickedAtIso) {
+  const payloadBody = JSON.stringify({
+    spreadsheetToken: FEISHU_SPREADSHEET_TOKEN,
+    requestedAt: clickedAtIso
+  });
+  const cfg = getEffectiveSupabaseConfig();
+  const hasSupabase = isSupabaseConfigured(cfg);
+  const host = (typeof location !== 'undefined' && location.hostname) ? location.hostname.toLowerCase() : '';
+  const isNetlifyHost = host.endsWith('.netlify.app') || host.endsWith('.netlify.live');
+
+  const trySupabaseEdge = async () => {
+    const fnUrl = `${cfg.url.replace(/\/+$/, '')}/functions/v1/${FEISHU_SYNC_SUPABASE_FN}`;
+    const res = await fetch(fnUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${cfg.anonKey}`
+      },
+      body: payloadBody
+    });
+    const text = await res.text();
+    let payload = null;
+    try { payload = JSON.parse(text); } catch {}
+    return { res, text, payload, via: 'Supabase Edge Function' };
+  };
+
+  const tryNetlifyFn = async () => {
+    const res = await fetch(FEISHU_SYNC_NETLIFY_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payloadBody
+    });
+    const text = await res.text();
+    let payload = null;
+    try { payload = JSON.parse(text); } catch {}
+    return { res, text, payload, via: 'Netlify Function' };
+  };
+
+  // Di GitHub Pages / non-Netlify: utamakan Supabase Edge Function; di Netlify: coba Netlify dulu lalu fallback ke Supabase Edge Function
+  const attempts = isNetlifyHost
+    ? [tryNetlifyFn, ...(hasSupabase ? [trySupabaseEdge] : [])]
+    : [...(hasSupabase ? [trySupabaseEdge] : []), tryNetlifyFn];
+
+  let lastErrMsg = '';
+  for (const fn of attempts) {
+    try {
+      const { res, payload, via } = await fn();
+      if (res.ok && payload && payload.ok !== false) {
+        return payload;
+      }
+      const errDetail = (payload && (payload.error || payload.message || payload.msg)) || `HTTP ${res.status}`;
+      if (res.status === 401 && via === 'Supabase Edge Function') {
+        lastErrMsg = 'Supabase Edge Function menolak akses (401) — pastikan opsi "Verify JWT with legacy secret" di-OFF-kan pada setting function sync-feishu-sheets.';
+      } else if (res.status === 404 && via === 'Supabase Edge Function') {
+        lastErrMsg = 'Supabase Edge Function "sync-feishu-sheets" belum dibuat/di-deploy di dashboard Supabase.';
+      } else {
+        lastErrMsg = `${via}: ${errDetail}`;
+      }
+    } catch (e) {
+      lastErrMsg = e && e.message ? e.message : String(e);
+    }
+  }
+  throw new Error(lastErrMsg || 'Endpoint sinkronisasi (Supabase Edge Function / Netlify) belum aktif.');
+}
 
 async function syncFeishuDatabaseNow() {
   const btn = document.getElementById('btnSyncDatabase');
@@ -1795,18 +1862,7 @@ async function syncFeishuDatabaseNow() {
 
   try {
     const prevUpdatedAt = lastDataUpdatedAt || '';
-    const res = await fetch(FEISHU_SYNC_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ spreadsheetToken: FEISHU_SPREADSHEET_TOKEN, requestedAt: clickedAtIso })
-    });
-    const text = await res.text();
-    let payload = null;
-    try { payload = JSON.parse(text); } catch {}
-    if (!res.ok || !payload || payload.ok === false) {
-      const errMsg = (payload && payload.error) ? payload.error : (`HTTP ${res.status} — endpoint sinkronisasi belum terpasang di Netlify`);
-      throw new Error(errMsg);
-    }
+    const payload = await callFeishuSyncBackend(clickedAtIso);
 
     // Jika backend menjalankan GitHub Actions di background (mode async untuk sheet >100rb baris), polling Supabase sampai exportedAt lebih baru
     if (payload.mode === 'dispatched') {
@@ -1862,11 +1918,11 @@ async function syncFeishuDatabaseNow() {
     if (syncEl) syncEl.textContent = 'Sync Feishu OK';
     showToast(`Sinkronisasi Feishu Sheets berhasil! (${formatLastUpdateLabel(finalSyncIso)})`, 4000);
   } catch (err) {
-    // Fallback: jika Netlify Function belum ada tapi user baru saja menjalankan sync eksternal, tetap cek update dari Supabase
+    // Fallback: jika backend sinkronisasi belum aktif tapi user baru saja menjalankan sync eksternal, tetap cek update dari Supabase
     console.warn('Feishu sync endpoint error:', err);
     if (syncEl) syncEl.textContent = 'Sync Feishu Gagal';
-    if (bannerTxt) bannerTxt.textContent = `Sinkronisasi otomatis butuh Netlify Function (${err.message || err}).`;
-    showToast(`Sinkronisasi belum aktif: ${err.message || err}`, 5500);
+    if (bannerTxt) bannerTxt.textContent = `Sinkronisasi gagal: ${err.message || err}`;
+    showToast(`Sinkronisasi belum aktif: ${err.message || err}`, 6500);
   } finally {
     if (btn) {
       btn.disabled = false;
