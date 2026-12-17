@@ -83,9 +83,39 @@ def norm_date(v):
             return base.strftime("%Y-%m-%d")
     if len(s) >= 10 and s[4] == "-" and s[7] == "-":
         return s[:10]
-    for fmt in ("%d-%m-%Y", "%d/%m/%Y", "%Y/%m/%d"):
+    # Tangani format D/M/YYYY atau DD/MM/YYYY vs M/D/YYYY atau MM/DD/YYYY (mis. 12/15/2026)
+    s_date = s.split(" ")[0].strip()
+    m_sep = None
+    for sep in ("/", "-"):
+        parts = s_date.split(sep)
+        if len(parts) == 3 and all(p.isdigit() for p in parts):
+            m_sep = (int(parts[0]), int(parts[1]), int(parts[2]))
+            break
+    if m_sep:
+        p1, p2, p3 = m_sep
+        if p1 > 1000:  # YYYY-MM-DD / YYYY/MM/DD
+            try:
+                return dt.date(p1, p2, p3).strftime("%Y-%m-%d")
+            except Exception:
+                pass
+        elif p3 > 1000:
+            # Jika angka kedua > 12 (mis. 12/15/2026), jelas formatnya MM/DD/YYYY
+            if p2 > 12 and 1 <= p1 <= 12:
+                try:
+                    return dt.date(p3, p1, p2).strftime("%Y-%m-%d")
+                except Exception:
+                    pass
+            # Selain itu utamakan DD-MM-YYYY / DD/MM/YYYY
+            try:
+                return dt.date(p3, p2, p1).strftime("%Y-%m-%d")
+            except Exception:
+                try:
+                    return dt.date(p3, p1, p2).strftime("%Y-%m-%d")
+                except Exception:
+                    pass
+    for fmt in ("%d-%m-%Y", "%d/%m/%Y", "%m/%d/%Y", "%m-%d-%Y", "%Y/%m/%d"):
         try:
-            return dt.datetime.strptime(s[:10], fmt).strftime("%Y-%m-%d")
+            return dt.datetime.strptime(s_date, fmt).strftime("%Y-%m-%d")
         except Exception:
             pass
     return s[:10]
@@ -130,8 +160,20 @@ def norm_num(v):
         return 0.0
     if isinstance(v, (int, float)):
         return float(v)
+    s = str(v).strip().replace(" ", "")
+    if not s:
+        return 0.0
+    # Tangani format angka lokal Indonesia / desimal koma (mis. "0,5" atau "0,33") vs pemisah ribuan (mis. "1,234")
+    if "," in s and "." not in s:
+        parts = s.split(",")
+        if len(parts) == 2 and len(parts[1]) != 3:
+            s = parts[0] + "." + parts[1]
+        else:
+            s = s.replace(",", "")
+    else:
+        s = s.replace(",", "")
     try:
-        return float(str(v).replace(",", "").strip())
+        return float(s)
     except Exception:
         return 0.0
 
@@ -409,7 +451,7 @@ def aggregate_tabs(
             arr[1] += norm_num(row[6] if len(row) > 6 else 0)
             arr[2] += norm_num(row[7] if len(row) > 7 else 0)
 
-    # 3. Penalty_Data
+    # 3. Penalty_Data (simpan juga kolom A = Periode / 周期 agar bisa difilter per periode vs per tanggal)
     p_agg = defaultdict(lambda: [0.0, 0.0])
     for i, row in enumerate(pen_iter):
         if i == 0 or not row or len(row) < 10 or row[1] is None:
@@ -417,13 +459,21 @@ def aggregate_tabs(
         d = norm_date(row[1])
         if not d:
             continue
+        raw_per = norm_str(row[0], "")
+        per_num = "".join(ch for ch in raw_per if ch.isdigit()) if raw_per else ""
+        if per_num:
+            periode = str(int(per_num))
+        elif len(d) >= 7 and d[5:7].isdigit():
+            periode = str(int(d[5:7]))
+        else:
+            periode = ""
         area = norm_str(row[4], "Unknown Area")
         pj = norm_str(row[3], "Unknown")
         l1 = norm_str(row[7], "Lainnya 其他")
         plat = norm_plat(row[9], "Unknown Platform")
         pemb = norm_num(row[10] if len(row) > 10 else 0)
         nom = norm_num(row[11] if len(row) > 11 else 0)
-        arr = p_agg[(d, area, pj, l1, plat)]
+        arr = p_agg[(d, area, pj, l1, plat, periode)]
         arr[0] += pemb
         arr[1] += nom
 
@@ -447,8 +497,8 @@ def aggregate_tabs(
     e_list = [[d, get_id(pl), get_id(ar), get_id(ka), get_id(ou),
                int(round(a[0])), int(round(a[1])), int(round(a[2]))]
               for (d, pl, ar, ka, ou), a in sorted(e_agg.items())]
-    p_list = [[d, get_id(ar), get_id(pj), get_id(l1), get_id(pl), round(a[0], 4), round(a[1], 2)]
-              for (d, ar, pj, l1, pl), a in sorted(p_agg.items())]
+    p_list = [[d, get_id(ar), get_id(pj), get_id(l1), get_id(pl), round(a[0], 4), round(a[1], 2), per]
+              for (d, ar, pj, l1, pl, per), a in sorted(p_agg.items())]
     vol_list = [[d, get_id(ar), get_id(pl), round(v, 2) if v % 1 else int(v)]
                 for (d, ar, pl), v in sorted(v_agg.items())]
 

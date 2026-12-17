@@ -371,28 +371,42 @@ tr:hover td{background:#fafcfb}
 
       <!-- PENALTY FILTER CARD (KHUSUS MENU DENDA PER 10.000) -->
       <div class="filter-card hidden" id="penaltyFilterBar">
-        <div class="filter-bar" style="grid-template-columns:repeat(5,minmax(140px,1fr)) auto">
-          <!-- Date Filter Penalty -->
+        <div class="filter-bar" style="grid-template-columns:minmax(185px,1.1fr) repeat(4,minmax(120px,1fr)) auto">
+          <!-- Mode Waktu Penalty: Per Periode (Kolom A) vs Per Tanggal (Kolom B) — Saling Mengunci -->
           <div class="dd-wrap">
-            <button type="button" class="dd-btn" onclick="toggleDropdown('dropdownPenDateList', event)">
+            <button type="button" class="dd-btn" id="btnPenTimeFilter" onclick="toggleDropdown('dropdownPenDateList', event)">
               <span class="dd-btn-main"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dd-txt" id="PenDateLabel">Semua Tanggal / 所有日期</span></span>
               <span>▾</span>
             </button>
-            <div class="dd-menu" id="dropdownPenDateList" style="min-width:290px">
-              <button type="button" class="preset-btn" onclick="selectPenDatePreset('all')" style="font-weight:700">Semua Tanggal / 所有日期</button>
-              <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line-soft)">
-                <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">Filter Rentang Tanggal:</div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
-                  <div>
-                    <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px">Tanggal Awal</div>
-                    <input type="date" id="penStartDate" class="dd-search" style="margin:0">
+            <div class="dd-menu" id="dropdownPenDateList" style="min-width:320px">
+              <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">Mode Filter Waktu (Pilih Salah Satu):</div>
+              <div class="seg-tabs" style="width:100%;margin-bottom:8px">
+                <button type="button" class="seg-tab active" id="penModeDateBtn" style="flex:1" onclick="setPenTimeMode('date')">Per Tanggal (Kolom B)</button>
+                <button type="button" class="seg-tab" id="penModePeriodeBtn" style="flex:1" onclick="setPenTimeMode('periode')">Per Periode (Kolom A)</button>
+              </div>
+              <div id="penDateModePanel">
+                <button type="button" class="preset-btn" onclick="selectPenDatePreset('all')" style="font-weight:700">Semua Tanggal / 所有日期</button>
+                <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line-soft)">
+                  <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">Filter Rentang Tanggal (Kolom B):</div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+                    <div>
+                      <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px">Tanggal Awal</div>
+                      <input type="date" id="penStartDate" class="dd-search" style="margin:0">
+                    </div>
+                    <div>
+                      <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px">Tanggal Akhir</div>
+                      <input type="date" id="penEndDate" class="dd-search" style="margin:0">
+                    </div>
                   </div>
-                  <div>
-                    <div style="font-size:10.5px;color:var(--muted);margin-bottom:2px">Tanggal Akhir</div>
-                    <input type="date" id="penEndDate" class="dd-search" style="margin:0">
-                  </div>
+                  <button type="button" class="btn btn-primary btn-sm" style="width:100%" onclick="applyPenCustomDateRange()">Terapkan Tanggal</button>
                 </div>
-                <button type="button" class="btn btn-primary btn-sm" style="width:100%" onclick="applyPenCustomDateRange()">Terapkan Tanggal</button>
+              </div>
+              <div id="penPeriodeModePanel" class="hidden">
+                <div style="font-size:11px;color:var(--muted);margin-bottom:6px">Tarik 1 bulan penuh berdasarkan <strong>Kolom A (Periode / 周期)</strong>. Filter tanggal otomatis dinonaktifkan agar tidak bertabrakan.</div>
+                <select id="penPeriodeSelect" class="dd-search" style="margin-bottom:8px" onchange="onPenPeriodeChange()">
+                  <option value="">Semua Periode / 全部周期</option>
+                </select>
+                <div id="availablePenPeriodeChips" style="display:flex;flex-wrap:wrap;gap:4px"></div>
               </div>
             </div>
           </div>
@@ -1368,6 +1382,10 @@ function cleanBlankText(v) {
   return String(v).replace(/[\u200B-\u200D\uFEFF\u00A0]/g, ' ').trim();
 }
 
+function isHqArea(areaName) {
+  return cleanBlankText(areaName).toUpperCase() === 'HQ';
+}
+
 function isEmptyOrDummyArea(areaName) {
   const cleaned = cleanBlankText(areaName);
   if (!cleaned) return true;
@@ -1697,11 +1715,17 @@ function unpackSnapshotJson(raw) {
         EfisiensiStatus: yes > 0 && no === 0 ? 'Yes' : (no > 0 && yes === 0 ? 'No' : 'Mixed')
       };
     });
-    const pRows = (raw.p || []).map(a => ({
-      Tanggal: a[0], Area: d[a[1]] || 'Unknown Area', PenanggungJawab: d[a[2]] || 'Unknown',
-      Level1: d[a[3]] || 'Lainnya 其他', Platform: normalizePlatformName(d[a[4]], 'Unknown Platform'),
-      Pembagian: Number(a[5]) || 0, Nominal: Number(a[6]) || 0
-    }));
+    const pRows = (raw.p || []).map(a => {
+      const tgl = a[0] || '';
+      const rawPer = (a.length > 7 && a[7] !== null && a[7] !== undefined && String(a[7]).trim() !== '') ? String(a[7]).trim() : '';
+      const fallbackPer = (tgl.length >= 7 && /^\d{4}-\d{2}/.test(tgl)) ? String(Number(tgl.slice(5, 7))) : '';
+      return {
+        Tanggal: tgl, Area: d[a[1]] || 'Unknown Area', PenanggungJawab: d[a[2]] || 'Unknown',
+        Level1: d[a[3]] || 'Lainnya 其他', Platform: normalizePlatformName(d[a[4]], 'Unknown Platform'),
+        Pembagian: Number(a[5]) || 0, Nominal: Number(a[6]) || 0,
+        Periode: rawPer || fallbackPer
+      };
+    });
     const volRows = (raw.vol || []).map(a => ({
       Tanggal: a[0], Area: d[a[1]] || 'Unknown Area',
       Platform: normalizePlatformName(d[a[2]], 'Paket E-commerce 电商件'),
@@ -2660,32 +2684,150 @@ function selectAllPen(type, checked) {
   applyPenaltyFilters();
 }
 
-function populatePenMonthOptions() {
-  const c = document.getElementById('availablePenMonthsContainer');
-  if (!c) return;
-  const mSet = new Set();
+let penTimeMode = 'date'; // 'date' (Kolom B Tanggal) atau 'periode' (Kolom A Periode) — saling mengunci
+
+function getPenRowPeriode(r) {
+  if (!r) return '';
+  if (r.Periode !== undefined && r.Periode !== null && String(r.Periode).trim() !== '') {
+    return String(r.Periode).trim();
+  }
+  if (r.Tanggal && r.Tanggal.length >= 7 && /^\d{4}-\d{2}/.test(r.Tanggal)) {
+    return String(Number(r.Tanggal.slice(5, 7)));
+  }
+  return '';
+}
+
+function getPenPeriodeLabel(per) {
+  const names = {'1':'Januari','2':'Februari','3':'Maret','4':'April','5':'Mei','6':'Juni','7':'Juli','8':'Agustus','9':'September','10':'Oktober','11':'November','12':'Desember'};
+  return names[String(per)] ? `Periode ${per} (${names[String(per)]})` : `Periode ${per}`;
+}
+
+function getPenPeriodeDateWindow(perVal) {
+  if (!perVal) return { sDate: '', eDate: '', prevStart: '', prevEnd: '', prevPer: '' };
+  const n = Number(perVal);
+  if (!Number.isFinite(n) || n < 1 || n > 12) return { sDate: '', eDate: '', prevStart: '', prevEnd: '', prevPer: '' };
+  let year = '';
   for (let i = 0; i < penaltySheetData.length; i++) {
     const r = penaltySheetData[i];
-    if (r && r.Tanggal && r.Tanggal.length >= 7) mSet.add(r.Tanggal.slice(0, 7));
+    if (getPenRowPeriode(r) === String(n) && r.Tanggal && /^\d{4}-\d{2}/.test(r.Tanggal)) {
+      if (r.Tanggal.slice(0, 4) > year) year = r.Tanggal.slice(0, 4);
+    }
   }
-  const months = Array.from(mSet).sort().reverse();
-  if (!months.length) { c.innerHTML = ''; return; }
-  const names = {'01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'Mei','06':'Jun','07':'Jul','08':'Agu','09':'Sep','10':'Okt','11':'Nov','12':'Des'};
-  let html = `<div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">Bulan Penuh:</div>`;
-  months.forEach(m => {
-    const [y, mm] = m.split('-');
-    const last = new Date(+y, +mm, 0).getDate();
-    const lbl = `${names[mm] || mm} ${y} (1-${last})`;
-    html += `<button type="button" class="preset-btn" onclick="setPenDateRangeAndClose('${m}-01','${m}-${String(last).padStart(2,'0')}','${escapeHtml(lbl)}')">${escapeHtml(lbl)}</button>`;
+  if (!year) {
+    const maxD = getMaxPenDate();
+    year = (maxD && maxD.length >= 4) ? maxD.slice(0, 4) : '2026';
+  }
+  const yNum = Number(year);
+  const lastDay = new Date(yNum, n, 0).getDate();
+  const sDate = `${yNum}-${String(n).padStart(2, '0')}-01`;
+  const eDate = `${yNum}-${String(n).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+  const prevPer = n > 1 ? String(n - 1) : '';
+  const pm = shiftMonth(yNum, n - 1, -1);
+  const pmLast = new Date(pm.year, pm.month + 1, 0).getDate();
+  return {
+    sDate, eDate,
+    prevStart: formatDateYMD(pm.year, pm.month, 1),
+    prevEnd: formatDateYMD(pm.year, pm.month, pmLast),
+    prevPer
+  };
+}
+
+function setPenTimeMode(mode, skipApply = false) {
+  penTimeMode = mode === 'periode' ? 'periode' : 'date';
+  document.getElementById('penModeDateBtn')?.classList.toggle('active', penTimeMode === 'date');
+  document.getElementById('penModePeriodeBtn')?.classList.toggle('active', penTimeMode === 'periode');
+  document.getElementById('penDateModePanel')?.classList.toggle('hidden', penTimeMode !== 'date');
+  document.getElementById('penPeriodeModePanel')?.classList.toggle('hidden', penTimeMode !== 'periode');
+
+  const sEl = document.getElementById('penStartDate');
+  const eEl = document.getElementById('penEndDate');
+  const pEl = document.getElementById('penPeriodeSelect');
+
+  if (penTimeMode === 'periode') {
+    // Kunci filter tanggal agar tidak bertabrakan dengan filter periode
+    if (sEl) { sEl.value = ''; sEl.disabled = true; }
+    if (eEl) { eEl.value = ''; eEl.disabled = true; }
+    if (pEl) {
+      pEl.disabled = false;
+      if (!pEl.value && pEl.options.length > 1) pEl.value = pEl.options[1].value;
+      const pv = pEl.value;
+      document.getElementById('PenDateLabel').textContent = pv ? `${getPenPeriodeLabel(pv)} (Kolom A)` : 'Semua Periode / 全部周期';
+    }
+  } else {
+    // Kunci filter periode agar tidak bertabrakan dengan filter tanggal
+    if (pEl) { pEl.value = ''; pEl.disabled = true; }
+    if (sEl) sEl.disabled = false;
+    if (eEl) eEl.disabled = false;
+    const s = sEl ? sEl.value : '', e = eEl ? eEl.value : '';
+    document.getElementById('PenDateLabel').textContent = (!s && !e) ? 'Semua Tanggal / 所有日期' : (s && e ? `${s} s/d ${e}` : (s ? `Mulai ${s}` : `s/d ${e}`));
+  }
+  updatePenPeriodeChipActiveState();
+  if (!skipApply) applyPenaltyFilters();
+}
+
+function updatePenPeriodeChipActiveState() {
+  const pv = document.getElementById('penPeriodeSelect')?.value || '';
+  document.querySelectorAll('.pen-periode-chip').forEach(btn => {
+    const isAct = penTimeMode === 'periode' && btn.dataset.periode === pv;
+    btn.style.background = isAct ? 'var(--brand)' : '';
+    btn.style.color = isAct ? '#fff' : '';
+    btn.style.borderColor = isAct ? 'var(--brand)' : '';
   });
-  c.innerHTML = html;
+}
+
+function selectPenPeriodeChip(perVal) {
+  const pEl = document.getElementById('penPeriodeSelect');
+  if (pEl) pEl.value = perVal || '';
+  setPenTimeMode('periode', true);
+  document.getElementById('dropdownPenDateList')?.classList.remove('show');
+  applyPenaltyFilters();
+}
+
+function onPenPeriodeChange() {
+  setPenTimeMode('periode', true);
+  document.getElementById('dropdownPenDateList')?.classList.remove('show');
+  applyPenaltyFilters();
+}
+
+function populatePenMonthOptions() {
+  const sel = document.getElementById('penPeriodeSelect');
+  const chips = document.getElementById('availablePenPeriodeChips');
+  if (!sel && !chips) return;
+  const pSet = new Set();
+  for (let i = 0; i < penaltySheetData.length; i++) {
+    const p = getPenRowPeriode(penaltySheetData[i]);
+    if (p) pSet.add(p);
+  }
+  const list = Array.from(pSet).sort((a, b) => (Number(a) || 999) - (Number(b) || 999));
+  if (sel) {
+    const prev = sel.value;
+    sel.innerHTML = `<option value="">Semua Periode / 全部周期</option>` +
+      list.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(getPenPeriodeLabel(p))}</option>`).join('');
+    if (prev && list.includes(prev)) sel.value = prev;
+    sel.disabled = (penTimeMode !== 'periode');
+  }
+  if (chips) {
+    chips.innerHTML = `<button type="button" class="btn btn-sm pen-periode-chip" data-periode="" onclick="selectPenPeriodeChip('')">Semua</button>` +
+      list.map(p => `<button type="button" class="btn btn-sm pen-periode-chip" data-periode="${escapeHtml(p)}" onclick="selectPenPeriodeChip('${escapeHtml(p)}')">P${escapeHtml(p)}</button>`).join('');
+    updatePenPeriodeChipActiveState();
+  }
 }
 
 function setPenDateRangeAndClose(s, e, lbl) {
-  document.getElementById('penStartDate').value = s || '';
-  document.getElementById('penEndDate').value = e || '';
+  penTimeMode = 'date';
+  document.getElementById('penModeDateBtn')?.classList.add('active');
+  document.getElementById('penModePeriodeBtn')?.classList.remove('active');
+  document.getElementById('penDateModePanel')?.classList.remove('hidden');
+  document.getElementById('penPeriodeModePanel')?.classList.add('hidden');
+  const pEl = document.getElementById('penPeriodeSelect');
+  if (pEl) { pEl.value = ''; pEl.disabled = true; }
+  const sEl = document.getElementById('penStartDate');
+  const eEl = document.getElementById('penEndDate');
+  if (sEl) { sEl.disabled = false; sEl.value = s || ''; }
+  if (eEl) { eEl.disabled = false; eEl.value = e || ''; }
   document.getElementById('PenDateLabel').textContent = lbl || 'Semua Tanggal / 所有日期';
   document.getElementById('dropdownPenDateList').classList.remove('show');
+  updatePenPeriodeChipActiveState();
   applyPenaltyFilters();
 }
 
@@ -2724,8 +2866,13 @@ function selectPenDatePreset(preset) {
 }
 
 function onSimplePenDateInputChange() {
+  penTimeMode = 'date';
+  const pEl = document.getElementById('penPeriodeSelect');
+  if (pEl) { pEl.value = ''; pEl.disabled = true; }
   const sEl = document.getElementById('penStartDate');
   const eEl = document.getElementById('penEndDate');
+  if (sEl) sEl.disabled = false;
+  if (eEl) eEl.disabled = false;
   let s = sEl.value, e = eEl.value;
   if (s && e && s > e) { const tmp = s; s = e; e = tmp; sEl.value = s; eEl.value = e; }
   const lbl = (!s && !e) ? 'Semua Tanggal / 所有日期' : (s && e ? `${s} s/d ${e}` : (s ? `Mulai ${s}` : `s/d ${e}`));
@@ -2740,6 +2887,7 @@ function applyPenCustomDateRange() {
 }
 
 function resetPenaltyFilters() {
+  setPenTimeMode('date', true);
   document.getElementById('penStartDate').value = '';
   document.getElementById('penEndDate').value = '';
   document.getElementById('PenDateLabel').textContent = 'Semua Tanggal / 所有日期';
@@ -2755,12 +2903,17 @@ function resetPenaltyFilters() {
   showToast('Filter Denda direset ke Semua Data');
 }
 
-function filterPenaltyRows(rows, sDate, eDate, pSet, aSet, pjSet, l1Set) {
+function filterPenaltyRows(rows, sDate, eDate, pSet, aSet, pjSet, l1Set, periodeVal = '') {
   const out = [];
+  const targetPer = periodeVal ? String(periodeVal).trim() : '';
   for (let i = 0; i < (rows || []).length; i++) {
     const r = rows[i];
-    if (sDate && r.Tanggal < sDate) continue;
-    if (eDate && r.Tanggal > eDate) continue;
+    if (targetPer) {
+      if (getPenRowPeriode(r) !== targetPer) continue;
+    } else {
+      if (sDate && r.Tanggal < sDate) continue;
+      if (eDate && r.Tanggal > eDate) continue;
+    }
     if (pSet && !pSet.has(normalizePlatformName(r.Platform, 'Unknown Platform'))) continue;
     if (aSet && !aSet.has(cleanBlankText(r.Area) || 'Unknown Area')) continue;
     if (pjSet && !pjSet.has(cleanBlankText(r.PenanggungJawab) || 'Unknown')) continue;
@@ -2864,7 +3017,7 @@ function updateVolumePlatformLabel(scope) {
   }
 }
 
-function computeVolumeDenominator(sDate, eDate, pSet, aSet, groupKeyFn, volPSet) {
+function computeVolumeDenominator(sDate, eDate, pSet, aSet, groupKeyFn, volPSet, opts = {}) {
   const peMonthSet = new Set();
   for (let i = 0; i < volumeSheetData.length; i++) {
     const r = volumeSheetData[i];
@@ -2872,13 +3025,15 @@ function computeVolumeDenominator(sDate, eDate, pSet, aSet, groupKeyFn, volPSet)
   }
   const hasExplicitVolFilter = !!(volPSet && volPSet.size > 0);
   const useAllPlatforms = !hasExplicitVolFilter && !pSet;
+  const perAreaMap = !!opts.perAreaMap;
   const outMap = new Map();
   let totalVol = 0;
   for (let i = 0; i < volumeSheetData.length; i++) {
     const r = volumeSheetData[i];
     if (sDate && r.Tanggal < sDate) continue;
     if (eDate && r.Tanggal > eDate) continue;
-    if (aSet && !aSet.has(r.Area)) continue;
+    const rArea = cleanBlankText(r.Area) || 'Unknown Area';
+    if (aSet && !aSet.has(rArea)) continue;
     const ym = r.Tanggal ? r.Tanggal.slice(0, 7) : '';
     if (hasExplicitVolFilter) {
       if (!volPSet.has(r.Platform)) continue;
@@ -2891,9 +3046,14 @@ function computeVolumeDenominator(sDate, eDate, pSet, aSet, groupKeyFn, volPSet)
     } else {
       if (!pSet.has(r.Platform)) continue;
     }
+    // Saat filter Area = Semua Area (!aSet) dan platform Volume_Data = Paket E-commerce 电商件,
+    // total pembagi (dan tren) hanya menarik baris Area = HQ saja agar tidak double-count dengan area cabang.
+    // Sedangkan bila perAreaMap=true, tiap area tetap dicatat untuk tabel peringkat per area.
+    const isPaketEcomHqOnly = !aSet && r.Platform === 'Paket E-commerce 电商件';
+    const matchesTotalRule = !isPaketEcomHqOnly || isHqArea(rArea);
     const vol = Number(r.Volume) || 0;
-    totalVol += vol;
-    if (groupKeyFn) {
+    if (matchesTotalRule) totalVol += vol;
+    if (groupKeyFn && (perAreaMap || matchesTotalRule)) {
       const k = groupKeyFn(r);
       if (k) outMap.set(k, (outMap.get(k) || 0) + vol);
     }
@@ -2903,18 +3063,43 @@ function computeVolumeDenominator(sDate, eDate, pSet, aSet, groupKeyFn, volPSet)
 
 function applyPenaltyFilters() {
   ['PenPlatform', 'PenArea', 'PenPJ', 'PenLevel1'].forEach(updatePenDropdownLabel);
-  const sDate = document.getElementById('penStartDate').value;
-  const eDate = document.getElementById('penEndDate').value;
   const pSet = getSelectedSet('PenPlatform');
   const aSet = getSelectedSet('PenArea');
   const pjSet = getSelectedSet('PenPJ');
   const l1Set = getSelectedSet('PenLevel1');
-
-  lastFilteredPenData = filterPenaltyRows(penaltySheetData, sDate, eDate, pSet, aSet, pjSet, l1Set);
   const maxD = getMaxPenDate();
-  const { prevStart, prevEnd } = getPreviousMonthRange(sDate, eDate, maxD);
+
+  let sDate = '', eDate = '', prevStart = '', prevEnd = '', activePer = '';
+  if (penTimeMode === 'periode') {
+    activePer = document.getElementById('penPeriodeSelect')?.value || '';
+    if (activePer) {
+      const win = getPenPeriodeDateWindow(activePer);
+      sDate = win.sDate;
+      eDate = win.eDate;
+      prevStart = win.prevStart;
+      prevEnd = win.prevEnd;
+      lastFilteredPenData = filterPenaltyRows(penaltySheetData, '', '', pSet, aSet, pjSet, l1Set, activePer);
+      const prevPen = win.prevPer ? filterPenaltyRows(penaltySheetData, '', '', pSet, aSet, pjSet, l1Set, win.prevPer) : [];
+      renderPenaltyRateView(lastFilteredPenData, prevPen, sDate, eDate, pSet, aSet, prevStart, prevEnd, activePer);
+      return;
+    }
+    lastFilteredPenData = filterPenaltyRows(penaltySheetData, '', '', pSet, aSet, pjSet, l1Set, '');
+    const rng = getPreviousMonthRange('', '', maxD);
+    prevStart = rng.prevStart;
+    prevEnd = rng.prevEnd;
+    const prevPen = (prevStart || prevEnd) ? filterPenaltyRows(penaltySheetData, prevStart, prevEnd, pSet, aSet, pjSet, l1Set) : [];
+    renderPenaltyRateView(lastFilteredPenData, prevPen, '', '', pSet, aSet, prevStart, prevEnd, '');
+    return;
+  }
+
+  sDate = document.getElementById('penStartDate').value;
+  eDate = document.getElementById('penEndDate').value;
+  lastFilteredPenData = filterPenaltyRows(penaltySheetData, sDate, eDate, pSet, aSet, pjSet, l1Set);
+  const rng = getPreviousMonthRange(sDate, eDate, maxD);
+  prevStart = rng.prevStart;
+  prevEnd = rng.prevEnd;
   const prevPen = (prevStart || prevEnd) ? filterPenaltyRows(penaltySheetData, prevStart, prevEnd, pSet, aSet, pjSet, l1Set) : [];
-  renderPenaltyRateView(lastFilteredPenData, prevPen, sDate, eDate, pSet, aSet, prevStart, prevEnd);
+  renderPenaltyRateView(lastFilteredPenData, prevPen, sDate, eDate, pSet, aSet, prevStart, prevEnd, '');
 }
 
 // ============================================================================
@@ -4224,7 +4409,7 @@ function renderComplaintRateView(data, prevData, sDate, eDate, pSet, aSet, prevS
     if (!isEmptyOrDummyArea(r.Area)) areaComp.set(r.Area, (areaComp.get(r.Area) || 0) + c);
   }
   const volPSet = getActiveVolumePlatformSet('cr');
-  const volAreaRes = computeVolumeDenominator(sDate, eDate, pSet, aSet, r => r.Area, volPSet);
+  const volAreaRes = computeVolumeDenominator(sDate, eDate, pSet, aSet, r => r.Area, volPSet, { perAreaMap: true });
   const totalVol = volAreaRes.totalVol;
   const curRate = totalVol > 0 ? (totalComp / totalVol) * 10000 : 0;
 
@@ -4237,20 +4422,28 @@ function renderComplaintRateView(data, prevData, sDate, eDate, pSet, aSet, prevS
   document.getElementById('crKpiComplaints').textContent = totalComp.toLocaleString();
   document.getElementById('crKpiVolume').textContent = Math.round(totalVol).toLocaleString();
   const volSubEl = document.getElementById('crKpiVolumeSub');
+  const hasPaketEcomActive = !!(volPSet ? volPSet.has('Paket E-commerce 电商件') : (!pSet || pSet.has('Paket E-commerce 电商件')));
   if (volSubEl) {
     if (volPSet && volPSet.size > 0) {
-      volSubEl.textContent = `Volume_Data: ${Array.from(volPSet).join(', ')}`;
+      const areaNote = aSet ? 'mengikuti Area dipilih' : (hasPaketEcomActive ? 'Paket E-com: Area HQ saja' : 'Semua Area');
+      volSubEl.textContent = `Volume_Data: ${Array.from(volPSet).join(', ')} (${areaNote})`;
     } else if (pSet && pSet.size > 0) {
-      volSubEl.textContent = `Volume_Data: ikut filter global`;
+      volSubEl.textContent = `Volume_Data: ikut filter global${aSet ? ' + Area dipilih' : ''}`;
     } else {
-      volSubEl.textContent = `dari Volume_Data (Tab 4 • Otomatis)`;
+      volSubEl.textContent = aSet ? 'dari Volume_Data (mengikuti Area dipilih)' : 'dari Volume_Data (Paket E-com: Area HQ)';
     }
   }
   const crHintEl = document.getElementById('crPlatformVolumeHint');
   if (crHintEl) {
-    crHintEl.textContent = (volPSet && volPSet.size > 0)
-      ? `Pembagi volume difilter khusus Platform Volume_Data: ${Array.from(volPSet).join(', ')}.`
-      : `Pembagi volume otomatis mengikuti kategori platform pada Tab 4 (Volume_Data).`;
+    if (aSet) {
+      crHintEl.textContent = `Pembagi Volume_Data mengikuti filter Area yang dipilih (${aSet.size} area) • ${volPSet && volPSet.size > 0 ? Array.from(volPSet).join(', ') : 'Mode Otomatis'}.`;
+    } else if (volPSet && volPSet.size > 0) {
+      crHintEl.textContent = hasPaketEcomActive
+        ? `Filter Area = Semua Area: Total Komplain tetap seluruh area, pembagi Paket E-commerce 电商件 menarik Area HQ saja.`
+        : `Pembagi volume difilter khusus Platform Volume_Data: ${Array.from(volPSet).join(', ')}.`;
+    } else {
+      crHintEl.textContent = `Filter Area = Semua Area: Total Komplain seluruh area, pembagi Paket E-commerce 电商件 menarik Area HQ saja.`;
+    }
   }
   const deltaEl = document.getElementById('crRateDelta');
   if (prevRate > 0) {
@@ -4288,7 +4481,9 @@ function renderComplaintRateView(data, prevData, sDate, eDate, pSet, aSet, prevS
     const r = volumeSheetData[i];
     if (sDate && r.Tanggal < sDate) continue;
     if (eDate && r.Tanggal > eDate) continue;
-    if (aSet && !aSet.has(r.Area)) continue;
+    const rArea = cleanBlankText(r.Area) || 'Unknown Area';
+    if (aSet && !aSet.has(rArea)) continue;
+    if (!aSet && r.Platform === 'Paket E-commerce 电商件' && !isHqArea(rArea)) continue;
     if (activePlatFilter && !activePlatFilter.has(r.Platform)) continue;
     volPlatMap.set(r.Platform, (volPlatMap.get(r.Platform) || 0) + (Number(r.Volume) || 0));
   }
@@ -4323,7 +4518,12 @@ function setPrTrendMode(mode) {
     const b = document.getElementById('prBtn' + m.charAt(0).toUpperCase() + m.slice(1));
     if (b) b.classList.toggle('active', m === mode);
   });
-  const sDate = document.getElementById('penStartDate').value, eDate = document.getElementById('penEndDate').value;
+  let sDate = document.getElementById('penStartDate').value, eDate = document.getElementById('penEndDate').value;
+  if (penTimeMode === 'periode') {
+    const activePer = document.getElementById('penPeriodeSelect')?.value || '';
+    const win = getPenPeriodeDateWindow(activePer);
+    sDate = win.sDate; eDate = win.eDate;
+  }
   renderPenaltyRateTrendChart(lastFilteredPenData, sDate, eDate, getSelectedSet('PenPlatform'), getSelectedSet('PenArea'));
 }
 
@@ -4366,7 +4566,7 @@ function renderPenaltyRateAreaTable() {
         <strong>${escapeHtml(r.area)}</strong>
         ${isTopPenaltyArea ? `<span class="badge badge-bad" style="font-size:10px;padding:1px 6px;margin-left:6px">⚠️ Denda Tertinggi</span>` : ''}
       </td>
-      <td class="num">${r.pemb.toLocaleString('id-ID', { maximumFractionDigits: 1 })}</td>
+      <td class="num">${r.pemb.toLocaleString('id-ID', { maximumFractionDigits: 2 })}</td>
       <td class="num"><strong style="color:${isTopPenaltyArea ? 'var(--rose)' : 'var(--ink)'}">Rp ${Math.round(r.nom).toLocaleString('id-ID')}</strong></td>
       <td class="num">${Math.round(r.vol).toLocaleString()}</td>
       <td class="num"><strong style="color:${isTopPenaltyArea ? 'var(--rose)' : 'var(--brand)'}">${r.vol > 0 ? r.rate.toFixed(2) : '-'}</strong></td>
@@ -4375,7 +4575,7 @@ function renderPenaltyRateAreaTable() {
   }).join('');
 }
 
-function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevStart, prevEnd) {
+function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevStart, prevEnd, activePeriode = '') {
   let totalPemb = 0, totalNom = 0;
   const areaMap = new Map(), platPemb = new Map(), l1Map = new Map(), pjMap = new Map();
   for (let i = 0; i < data.length; i++) {
@@ -4397,7 +4597,7 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
   }
 
   const volPSet = getActiveVolumePlatformSet('pr');
-  const volAreaRes = computeVolumeDenominator(sDate, eDate, pSet, aSet, r => r.Area, volPSet);
+  const volAreaRes = computeVolumeDenominator(sDate, eDate, pSet, aSet, r => r.Area, volPSet, { perAreaMap: true });
   const totalVol = volAreaRes.totalVol;
   const curRate = totalVol > 0 ? (totalPemb / totalVol) * 10000 : 0;
 
@@ -4407,25 +4607,36 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
   const prevRate = prevVol > 0 ? (prevPemb / prevVol) * 10000 : 0;
 
   document.getElementById('prKpiRate').textContent = curRate.toFixed(2);
-  document.getElementById('prKpiPembagian').textContent = totalPemb.toLocaleString('id-ID', { maximumFractionDigits: 1 });
+  document.getElementById('prKpiPembagian').textContent = totalPemb.toLocaleString('id-ID', { maximumFractionDigits: 2 });
   document.getElementById('prKpiNominal').textContent = fmtRupiah(totalNom);
   document.getElementById('prKpiNominalPerTicket').textContent = totalVol > 0 ? `Rp ${Math.round(totalNom / totalVol).toLocaleString('id-ID')} / paket ditangani` : 'Rp 0 / paket ditangani';
   document.getElementById('prKpiVolume').textContent = Math.round(totalVol).toLocaleString();
   const prVolSubEl = document.getElementById('prKpiVolumeSub');
+  const hasPenPaketEcomActive = !!(volPSet ? volPSet.has('Paket E-commerce 电商件') : (!pSet || pSet.has('Paket E-commerce 电商件')));
   if (prVolSubEl) {
     if (volPSet && volPSet.size > 0) {
-      prVolSubEl.textContent = `Volume_Data: ${Array.from(volPSet).join(', ')}`;
+      const areaNote = aSet ? 'mengikuti Area dipilih' : (hasPenPaketEcomActive ? 'Paket E-com: Area HQ saja' : 'Semua Area');
+      prVolSubEl.textContent = `Volume_Data: ${Array.from(volPSet).join(', ')} (${areaNote})`;
     } else if (pSet && pSet.size > 0) {
-      prVolSubEl.textContent = `Volume_Data: ikut filter denda`;
+      prVolSubEl.textContent = `Volume_Data: ikut filter denda${aSet ? ' + Area dipilih' : ''}`;
     } else {
-      prVolSubEl.textContent = `dari Volume_Data (Tab 4 • Otomatis)`;
+      prVolSubEl.textContent = aSet ? 'dari Volume_Data (mengikuti Area dipilih)' : 'dari Volume_Data (Paket E-com: Area HQ)';
     }
   }
   const prHintEl = document.getElementById('prPlatformVolumeHint');
   if (prHintEl) {
-    prHintEl.textContent = (volPSet && volPSet.size > 0)
-      ? `Filter Tab 3 aktif • Pembagi Volume_Data difilter khusus: ${Array.from(volPSet).join(', ')}.`
-      : `Filter khusus Tab 3 (Tanggal, Platform, Area, Penanggung Jawab, Jenis Kesalahan Level 1) + Nominal Denda.`;
+    const timeModeNote = activePeriode
+      ? `Mode Periode (Kolom A = ${activePeriode} • Pembagi Volume ${sDate} s/d ${eDate})`
+      : ((sDate || eDate) ? `Mode Tanggal (Kolom B: ${sDate || 'Awal'} s/d ${eDate || 'Akhir'})` : 'Semua Tanggal');
+    if (aSet) {
+      prHintEl.textContent = `${timeModeNote} • Area aktif (${aSet.size} area) • Pembagi Volume_Data mengikuti Area dipilih (${volPSet && volPSet.size > 0 ? Array.from(volPSet).join(', ') : 'Mode Otomatis'}).`;
+    } else if (volPSet && volPSet.size > 0) {
+      prHintEl.textContent = hasPenPaketEcomActive
+        ? `${timeModeNote} • Semua Area: Total Pembebanan Denda seluruh area, pembagi Paket E-commerce 电商件 menarik Area HQ saja.`
+        : `${timeModeNote} • Pembagi Volume_Data difilter khusus: ${Array.from(volPSet).join(', ')}.`;
+    } else {
+      prHintEl.textContent = `${timeModeNote} • Semua Area: Total Pembebanan Denda seluruh area, pembagi Paket E-commerce 电商件 menarik Area HQ saja.`;
+    }
   }
 
   const deltaEl = document.getElementById('prRateDelta');
@@ -4470,7 +4681,7 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
         </div>
         <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round(pct))}%;background:#0d9488"></div></div>
         <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)">
-          <span>Pembebanan: <strong>${st.pemb.toLocaleString('id-ID', { maximumFractionDigits: 1 })}</strong> resi</span>
+          <span>Pembebanan: <strong>${st.pemb.toLocaleString('id-ID', { maximumFractionDigits: 2 })}</strong> resi</span>
           <span>${pct.toFixed(1)}% dari total nominal</span>
         </div>
       </div>`;
@@ -4482,7 +4693,7 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
   pjBox.innerHTML = pjArr.length ? pjArr.map(([pj, st], idx) => `
     <div class="sub-pill">
       <span><strong>#${idx+1} ${escapeHtml(pj)}</strong> <span style="color:var(--soft)">(${escapeHtml(st.area)})</span></span>
-      <span>${st.pemb.toLocaleString('id-ID', { maximumFractionDigits: 1 })} resi • <strong style="color:#0f766e">${fmtRupiah(st.nom)}</strong></span>
+      <span>${st.pemb.toLocaleString('id-ID', { maximumFractionDigits: 2 })} resi • <strong style="color:#0f766e">${fmtRupiah(st.nom)}</strong></span>
     </div>`).join('') : `<div style="text-align:center;color:var(--soft);padding:20px;font-size:12px">Belum ada data penanggung jawab.</div>`;
 
   // Platform chart per kategori platform Tab 4
@@ -4492,7 +4703,9 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
     const r = volumeSheetData[i];
     if (sDate && r.Tanggal < sDate) continue;
     if (eDate && r.Tanggal > eDate) continue;
-    if (aSet && !aSet.has(r.Area)) continue;
+    const rArea = cleanBlankText(r.Area) || 'Unknown Area';
+    if (aSet && !aSet.has(rArea)) continue;
+    if (!aSet && r.Platform === 'Paket E-commerce 电商件' && !isHqArea(rArea)) continue;
     if (activePenPlatFilter && !activePenPlatFilter.has(r.Platform)) continue;
     volPlatMap.set(r.Platform, (volPlatMap.get(r.Platform) || 0) + (Number(r.Volume) || 0));
   }
@@ -4693,7 +4906,7 @@ function computeHqPeriodSnapshot(sDate, eDate) {
     }
   }
 
-  const volRes = computeVolumeDenominator(sDate, eDate, null, null, r => r.Area);
+  const volRes = computeVolumeDenominator(sDate, eDate, null, null, r => r.Area, null, { perAreaMap: true });
   const totalVol = volRes.totalVol;
   const effDen = totalYes + totalNo;
   const effRate = effDen > 0 ? (totalYes / effDen) * 100 : 0;
@@ -4881,7 +5094,7 @@ function renderHqInsightView() {
     ${topPJs.length ? topPJs.map(([pj, st], i) => `
       <div class="sub-pill">
         <span><strong>#${i+1} ${escapeHtml(pj)}</strong> <span style="color:var(--soft)">(${escapeHtml(st.area)})</span></span>
-        <span>${st.pemb.toLocaleString('id-ID', { maximumFractionDigits: 1 })} resi • <strong style="color:var(--rose)">${fmtRupiah(st.nom)}</strong></span>
+        <span>${st.pemb.toLocaleString('id-ID', { maximumFractionDigits: 2 })} resi • <strong style="color:var(--rose)">${fmtRupiah(st.nom)}</strong></span>
       </div>`).join('') : `<div style="color:var(--soft);font-size:12px">Belum ada data penanggung jawab denda pada periode ini.</div>`}
   `;
 
