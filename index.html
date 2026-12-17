@@ -6,11 +6,11 @@
 <title>J&T Cargo — Performance E-Commerce Dashboard</title>
 <style>
 :root{
-  --bg:#126437;--bg-deep:#0d4d2a;--surface:#ffffff;--surface-alt:#f8faf9;--ink:#0f172a;--muted:#64748b;--soft:#94a3b8;
+  --bg:#0f5c35;--bg-deep:#0a4225;--surface:#ffffff;--surface-alt:#f8fafb;--ink:#0f172a;--muted:#64748b;--soft:#94a3b8;
   --line:#e2e8f0;--line-soft:#eef2f6;
-  --brand:#126437;--brand-hover:#0d4d2a;--brand-soft:#ecfdf5;--brand-border:#a7f3d0;
-  --amber:#d97706;--amber-soft:#fffbeb;--rose:#dc2626;--rose-soft:#fef2f2;--lime:#65a30d;--blue:#0284c7;--purple:#7c3aed;
-  --radius:14px;--radius-sm:10px;--shadow:0 4px 14px rgba(4,34,17,.16),0 1px 3px rgba(4,34,17,.10);
+  --brand:#0f6237;--brand-hover:#0a4928;--brand-soft:#ecfdf5;--brand-border:#a7f3d0;
+  --amber:#d97706;--amber-soft:#fffbeb;--rose:#e11d48;--rose-soft:#fff1f2;--lime:#059669;--blue:#0284c7;--purple:#6366f1;
+  --radius:14px;--radius-sm:10px;--shadow:0 6px 20px rgba(6,38,20,.11),0 2px 6px rgba(6,38,20,.06);
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -24,35 +24,40 @@ body:not(.is-admin) .admin-only-block{display:none!important}
 
 /* Layout */
 .app-shell{display:flex;min-height:100vh}
-.sidebar{width:248px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:30;flex-shrink:0}
+.sidebar{width:252px;background:#ffffff;border-right:1px solid rgba(15,23,42,.08);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:30;flex-shrink:0;box-shadow:2px 0 14px rgba(0,0,0,.04)}
 .brand-box{padding:18px 18px 14px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:10px}
 .brand-logo{width:36px;height:36px;border-radius:10px;background:var(--brand);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:-.5px;flex-shrink:0}
 .brand-title{font-weight:800;font-size:13.5px;color:var(--ink);line-height:1.2}
 .brand-sub{font-size:11px;color:var(--muted);margin-top:2px}
-.nav-list{padding:12px 10px;flex:1;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
-.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border:none;border-radius:10px;background:transparent;color:#475569;font-weight:600;font-size:13px;cursor:pointer;text-align:left;transition:background .15s,color .15s}
-.nav-btn:hover{background:var(--surface-alt);color:var(--ink)}
-.nav-btn.active{background:var(--brand);color:#fff;box-shadow:0 2px 6px rgba(15,92,53,.22)}
+.nav-list{padding:14px 12px;flex:1;display:flex;flex-direction:column;gap:5px;overflow-y:auto}
+.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid transparent;border-radius:11px;background:transparent;color:#475569;font-weight:600;font-size:12.8px;cursor:pointer;text-align:left;transition:background .15s,color .15s,border-color .15s,transform .12s}
+.nav-btn:hover{background:#f1f5f9;color:var(--ink)}
+.nav-btn.active{background:linear-gradient(135deg,#12703f 0%,#0b4f2b 100%);color:#fff;box-shadow:0 4px 12px rgba(15,98,55,.26)}
+.nav-divider{display:flex;align-items:center;gap:8px;margin:10px 4px 6px;padding-top:12px;border-top:1.5px solid #e2e8f0}
+.nav-divider span{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:#94a3b8;white-space:nowrap}
+.nav-btn-insight{background:#f8fafc;border-color:#e2e8f0;color:#1e293b}
+.nav-btn-insight:hover{background:#ecfdf5;border-color:#a7f3d0;color:#0f6237}
+.nav-btn-insight.active{background:linear-gradient(135deg,#0f766e 0%,#0f6237 100%);border-color:transparent;color:#fff}
 .nav-ico{width:18px;text-align:center;font-size:14px;flex-shrink:0}
-.sidebar-foot{padding:12px;border-top:1px solid var(--line-soft);display:flex;flex-direction:column;gap:8px;font-size:11.5px}
-.status-pill{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:var(--surface-alt);border:1px solid var(--line);color:var(--muted);font-weight:600}
-.update-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:9px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:11.5px;font-weight:700;white-space:nowrap}
+.sidebar-foot{padding:12px;border-top:1px solid var(--line-soft);display:flex;flex-direction:column;gap:8px;font-size:11.5px;background:#fafcfb}
+.status-pill{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid var(--line);color:var(--muted);font-weight:600}
+.update-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:11.5px;font-weight:700;white-space:nowrap}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--soft);flex-shrink:0}
 .dot.ok{background:#16a34a}.dot.warn{background:var(--amber)}.dot.err{background:var(--rose)}
 
-.main-wrap{flex:1;min-width:0;display:flex;flex-direction:column;background:linear-gradient(180deg,#146c3c 0%,#0f5730 55%,#0c4727 100%);min-height:100vh}
-.topbar{position:sticky;top:0;z-index:20;background:#ffffff;border-bottom:2px solid #0d4d2a;padding:10px 20px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.main-wrap{flex:1;min-width:0;display:flex;flex-direction:column;background:linear-gradient(165deg,#136b3c 0%,#0d532d 48%,#093d21 100%);min-height:100vh}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);border-bottom:1px solid rgba(15,23,42,.08);padding:11px 22px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 16px rgba(5,32,17,.08)}
 .topbar-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .jnt-hero-badge{background:linear-gradient(135deg,#167340 0%,#0e542e 100%);color:#fff;padding:6px 12px;border-radius:10px;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;flex-shrink:0;box-shadow:0 2px 6px rgba(15,92,53,.28)}
 .jnt-hero-top{display:flex;align-items:baseline;gap:4px;line-height:1}
 .jnt-hero-jt{font-weight:900;font-style:italic;font-size:18px;letter-spacing:-.5px}
 .jnt-hero-cargo{font-weight:800;font-size:10px;letter-spacing:.6px}
 .jnt-hero-tag{margin-top:3px;background:#fff;color:#0e542e;font-size:8.5px;font-weight:800;padding:1px 6px;border-radius:4px;letter-spacing:.1px}
-.page-head h1{margin:0;font-size:16px;font-weight:800;color:var(--ink)}
+.page-head h1{margin:0;font-size:16.5px;font-weight:800;color:var(--ink);letter-spacing:-.2px}
 .page-head p{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
 .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.status-banner{background:#fff;border-radius:var(--radius);padding:10px 16px;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-left:5px solid #16a34a}
-.filter-card{background:#fff;border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow)}
+.status-banner{background:#fff;border-radius:var(--radius);padding:11px 16px;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid rgba(255,255,255,.65);border-left:5px solid #10b981}
+.filter-card{background:#fff;border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.7)}
 .filter-label-top{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;display:block}
 
 /* Buttons & Inputs */
@@ -97,12 +102,14 @@ body:not(.is-admin) .admin-only-block{display:none!important}
 .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .grid-asymm{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
 .grid-asymm>*,.grid-2>*,.grid-3>*{min-width:0}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);min-width:0}
+.card{background:var(--surface);border:1px solid rgba(226,232,240,.9);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);min-width:0;transition:box-shadow .16s,border-color .16s}
+.grid-kpi-5>.card,.grid-kpi-4>.card{position:relative;overflow:hidden;border-top:3px solid #10b981;background:linear-gradient(180deg,#ffffff 0%,#fbfdfc 100%)}
+.grid-kpi-5>.card:hover,.grid-kpi-4>.card:hover{box-shadow:0 10px 26px rgba(6,38,20,.14);border-color:#cbd5e1}
 .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
-.card-title{font-size:13.5px;font-weight:800;color:var(--ink);margin:0}
-.card-sub{font-size:11px;color:var(--muted);margin:2px 0 0}
+.card-title{font-size:14px;font-weight:800;color:var(--ink);margin:0;letter-spacing:-.15px}
+.card-sub{font-size:11.5px;color:var(--muted);margin:2px 0 0}
 .kpi-label{font-size:11.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:6px}
-.kpi-val{font-size:24px;font-weight:800;color:var(--ink);margin:6px 0 4px;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.kpi-val{font-size:25px;font-weight:800;color:var(--ink);margin:7px 0 4px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .kpi-sub{font-size:11px;color:var(--muted)}
 .delta-up{color:var(--rose);font-weight:700}
 .delta-down{color:#16a34a;font-weight:700}
@@ -217,7 +224,8 @@ tr:hover td{background:#fafcfb}
       <button type="button" class="nav-btn" id="navPenaltyRate" onclick="switchView('penaltyRate')">
         <span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg></span><span>Denda per 10.000 / 万票罚款率</span>
       </button>
-      <button type="button" class="nav-btn" id="navHqInsight" onclick="switchView('hqInsight')">
+      <div class="nav-divider"><span>Analisa &amp; Ringkasan</span></div>
+      <button type="button" class="nav-btn nav-btn-insight" id="navHqInsight" onclick="switchView('hqInsight')">
         <span class="nav-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span><span>HQ Insight &amp; Summary / 总结洞察</span>
       </button>
     </nav>
@@ -3081,8 +3089,14 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
   let svg = `<svg class="chart-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px">`;
   svg += `<defs>`;
   seriesList.forEach((s, si) => {
-    svg += `<linearGradient id="areaGrad_${safeUid}_${si}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.color}" stop-opacity="0.22"/><stop offset="100%" stop-color="${s.color}" stop-opacity="0.01"/></linearGradient>`;
-    svg += `<linearGradient id="barGrad_${safeUid}_${si}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.color}" stop-opacity="0.96"/><stop offset="100%" stop-color="${s.color}" stop-opacity="0.78"/></linearGradient>`;
+    const pal = Array.isArray(s.barColors) ? s.barColors : null;
+    if (pal && pal.length) {
+      pal.forEach((col, bi) => {
+        svg += `<linearGradient id="barCellGrad_${safeUid}_${si}_${bi}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity="0.96"/><stop offset="100%" stop-color="${col}" stop-opacity="0.72"/></linearGradient>`;
+      });
+    }
+    svg += `<linearGradient id="areaGrad_${safeUid}_${si}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.color}" stop-opacity="0.26"/><stop offset="65%" stop-color="${s.color}" stop-opacity="0.08"/><stop offset="100%" stop-color="${s.color}" stop-opacity="0.01"/></linearGradient>`;
+    svg += `<linearGradient id="barGrad_${safeUid}_${si}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.color}" stop-opacity="0.98"/><stop offset="100%" stop-color="${s.color}" stop-opacity="0.72"/></linearGradient>`;
   });
   svg += `</defs>`;
 
@@ -3168,8 +3182,9 @@ function renderSvgLineOrBar(containerId, labels, seriesList, opts = {}, isRerend
         const bh = Math.max(2, pad.t + ph - by);
         const valStr = opts.isPct ? `${val.toFixed(2)}%` : (opts.isDecimal ? val.toFixed(2) : val.toLocaleString());
         const tip = `<strong>${escapeHtml(labels[i])}</strong><br>${escapeHtml(s.name)}: ${valStr}`;
-        const dBar = buildTopRoundedBarPath(bx, by, barW, bh, 5);
-        svg += `<path d="${dBar}" class="chart-bar" fill="url(#barGrad_${safeUid}_${si})" style="cursor:pointer" onmousemove="showChartTip(event,'${tip.replace(/'/g,"\\'")}')" onmouseleave="hideChartTip()"/>`;
+        const dBar = buildTopRoundedBarPath(bx, by, barW, bh, 6);
+        const barFillRef = (Array.isArray(s.barColors) && s.barColors[i]) ? `url(#barCellGrad_${safeUid}_${si}_${i})` : `url(#barGrad_${safeUid}_${si})`;
+        svg += `<path d="${dBar}" class="chart-bar" fill="${barFillRef}" style="cursor:pointer" onmousemove="showChartTip(event,'${tip.replace(/'/g,"\\'")}')" onmouseleave="hideChartTip()"/>`;
         if (val > 0 && barW >= 22 && n <= 12) {
           const shortVal = opts.isPct ? `${val.toFixed(1)}%` : (opts.isDecimal ? val.toFixed(2) : (val >= 1000 ? (val/1000).toFixed(1)+'k' : Math.round(val)));
           svg += `<text x="${(bx+barW/2).toFixed(1)}" y="${Math.max(12, by-7).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b" style="paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round">${shortVal}</text>`;
@@ -3246,7 +3261,7 @@ function renderTrendChart(data) {
   const keys = Array.from(agg.keys()).sort();
   const labels = keys.map(k => currentTrendMode === 'weekly' ? k.replace(/^\d{4}-/, '') : k);
   const vals = keys.map(k => agg.get(k));
-  renderSvgLineOrBar('trendChartBox', labels, [{ name: 'Total Komplain', color: '#0f5c35', data: vals }], { kind: 'line' });
+  renderSvgLineOrBar('trendChartBox', labels, [{ name: 'Total Komplain', color: '#059669', data: vals }], { kind: 'line' });
 }
 
 function renderDashboardView(data, prevData) {
@@ -3314,7 +3329,8 @@ function renderDashboardView(data, prevData) {
 
   // Platform chart
   const platSorted = Array.from(platformTotals.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  renderSvgLineOrBar('platformChartBox', platSorted.map(x => x[0]), [{ name: 'Komplain', color: '#0f5c35', data: platSorted.map(x => x[1]) }], { kind: 'bar' });
+  const platPalette = ['#059669', '#0ea5e9', '#6366f1', '#f59e0b', '#14b8a6', '#8b5cf6', '#ec4899', '#64748b'];
+  renderSvgLineOrBar('platformChartBox', platSorted.map(x => x[0]), [{ name: 'Komplain', color: '#059669', barColors: platSorted.map((_, i) => platPalette[i % platPalette.length]), data: platSorted.map(x => x[1]) }], { kind: 'bar' });
 
   // Area 3 categories chart (Top 3 Area)
   const top3Names = sortedAreas.slice(0, 3).map(x => x[0]);
@@ -3327,9 +3343,9 @@ function renderDashboardView(data, prevData) {
     if (areaCat[r.Area][m] !== undefined) areaCat[r.Area][m] += Number(r.Count) || 0;
   }
   renderSvgLineOrBar('areaChartBox', top3Names, [
-    { name: 'Stuck (滞留)', color: '#0f5c35', data: top3Names.map(a => areaCat[a].Stuck) },
-    { name: 'Broken (破损)', color: '#d97706', data: top3Names.map(a => areaCat[a].Broken) },
-    { name: 'Fake Scan (虚假扫描)', color: '#65a30d', data: top3Names.map(a => areaCat[a]['Fake Scan']) }
+    { name: 'Stuck (滞留)', color: '#059669', data: top3Names.map(a => areaCat[a].Stuck) },
+    { name: 'Broken (破损)', color: '#f59e0b', data: top3Names.map(a => areaCat[a].Broken) },
+    { name: 'Fake Scan (虚假扫描)', color: '#0284c7', data: top3Names.map(a => areaCat[a]['Fake Scan']) }
   ], { kind: 'bar', showLegend: true });
 
   renderTop3Areas(data, sortedAreas, total);
@@ -3674,7 +3690,7 @@ function renderEfficiencyTrendChart(data) {
   const keys = Array.from(agg.keys()).sort();
   const labels = keys.map(k => currentEffTrendMode === 'weekly' ? k.replace(/^\d{4}-/, '') : k);
   const rates = keys.map(k => { const o = agg.get(k); return o.t > 0 ? (o.y / o.t) * 100 : 0; });
-  renderSvgLineOrBar('effChartBox', labels, [{ name: 'Rate Efisiensi (%)', color: '#0f5c35', data: rates }], { kind: 'line', isPct: true, maxY: 100, targetLine: 75 });
+  renderSvgLineOrBar('effChartBox', labels, [{ name: 'Rate Efisiensi (%)', color: '#0d9488', data: rates }], { kind: 'line', isPct: true, maxY: 100, targetLine: 75 });
 }
 
 function renderEfficiencyView(data, prevData) {
@@ -4118,7 +4134,7 @@ function renderComplaintRateTrendChart(data, sDate, eDate, pSet, aSet) {
   }
   const labels = validKeys.map(k => currentCrTrendMode === 'weekly' ? k.replace(/^\d{4}-/, '') : k);
   const rates = validKeys.map(k => ((compAgg.get(k) || 0) / volAgg.get(k)) * 10000);
-  renderSvgLineOrBar('crTrendChartBox', labels, [{ name: 'Komplain / 10.000 AWB', color: '#0f5c35', data: rates }], { kind: 'line', isDecimal: true });
+  renderSvgLineOrBar('crTrendChartBox', labels, [{ name: 'Komplain / 10.000 AWB', color: '#059669', data: rates }], { kind: 'line', isDecimal: true });
 }
 
 function renderComplaintRateAreaTable() {
@@ -4229,7 +4245,8 @@ function renderComplaintRateView(data, prevData, sDate, eDate, pSet, aSet, prevS
     pLabels.push(pl === 'Paket E-commerce 电商件' ? 'Total E-com' : pl);
     pRates.push(Number(((c / v) * 10000).toFixed(2)));
   });
-  renderSvgLineOrBar('crPlatformChartBox', pLabels, [{ name: 'Rate / 10.000', color: '#0284c7', data: pRates }], { kind: 'bar', isDecimal: true });
+  const crPlatPal = { 'Total E-com': '#0f766e', 'Shopee': '#f97316', 'TikTok': '#0f172a', 'Lazada': '#2563eb' };
+  renderSvgLineOrBar('crPlatformChartBox', pLabels, [{ name: 'Rate / 10.000', color: '#0284c7', barColors: pLabels.map((l, i) => crPlatPal[l] || ['#0284c7','#6366f1','#10b981','#f59e0b'][i % 4]), data: pRates }], { kind: 'bar', isDecimal: true });
   renderComplaintRateAreaTable();
 }
 
@@ -4272,7 +4289,7 @@ function renderPenaltyRateTrendChart(data, sDate, eDate, pSet, aSet) {
   const validKeys = keys.filter(k => (volAgg.get(k) || 0) > 0);
   const labels = validKeys.map(k => currentPrTrendMode === 'weekly' ? k.replace(/^\d{4}-/, '') : k);
   const rates = validKeys.map(k => ((penAgg.get(k) || 0) / volAgg.get(k)) * 10000);
-  renderSvgLineOrBar('prTrendChartBox', labels, [{ name: 'Denda / 10.000 AWB', color: '#0f766e', data: rates }], { kind: 'line', isDecimal: true });
+  renderSvgLineOrBar('prTrendChartBox', labels, [{ name: 'Denda / 10.000 AWB', color: '#6366f1', data: rates }], { kind: 'line', isDecimal: true });
 }
 
 function renderPenaltyRateAreaTable() {
@@ -4432,7 +4449,8 @@ function renderPenaltyRateView(data, prevData, sDate, eDate, pSet, aSet, prevSta
     pLabels.push(pl === 'Paket E-commerce 电商件' ? 'Total E-com' : pl);
     pRates.push(Number(((pb / v) * 10000).toFixed(2)));
   });
-  renderSvgLineOrBar('prPlatformChartBox', pLabels, [{ name: 'Denda / 10.000', color: '#0284c7', data: pRates }], { kind: 'bar', isDecimal: true });
+  const prPlatPal = { 'Total E-com': '#0f766e', 'Shopee': '#f97316', 'TikTok': '#0f172a', 'Lazada': '#2563eb' };
+  renderSvgLineOrBar('prPlatformChartBox', pLabels, [{ name: 'Denda / 10.000', color: '#0284c7', barColors: pLabels.map((l, i) => prPlatPal[l] || ['#0284c7','#6366f1','#10b981','#f59e0b'][i % 4]), data: pRates }], { kind: 'bar', isDecimal: true });
   renderPenaltyRateAreaTable();
 }
 
