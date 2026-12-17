@@ -3492,10 +3492,10 @@ function calcRowSplit(row) {
     if (yRaw > 0 || nRaw > 0) {
       return { total: yRaw + nRaw, yes: yRaw, no: nRaw };
     }
-    if (cnt <= 0) return { total: 0, yes: 0, no: 0 };
-    const st = String(row.EfisiensiStatus || '').toLowerCase();
-    if (st === 'yes') return { total: cnt, yes: cnt, no: 0 };
-    return { total: cnt, yes: 0, no: cnt };
+    // Jika kolom Efektif Count & Tidak Efektif Count sama-sama kosong/0, jangan paksa masuk ke Tidak Efektif
+    if (row.EfisiensiStatus === 'Yes' && cnt > 0) return { total: cnt, yes: cnt, no: 0 };
+    if (row.EfisiensiStatus === 'No' && cnt > 0) return { total: cnt, yes: 0, no: cnt };
+    return { total: 0, yes: 0, no: 0 };
   }
   if (cnt <= 0) return { total: 0, yes: 0, no: 0 };
   const st = String(row.EfisiensiStatus || '').toLowerCase();
