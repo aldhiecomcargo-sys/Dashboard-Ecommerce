@@ -140,16 +140,22 @@ body:not(.is-admin) .admin-only-block{display:none!important}
 .weekly-slider-viewport{width:100%;overflow:hidden;position:relative}
 .weekly-slider-track{display:flex;width:100%;transition:transform .28s cubic-bezier(.22,1,.36,1)}
 .weekly-slide-pane{flex:0 0 100%;width:100%;min-width:0}
-.weekly-table-wrap{max-height:430px;overflow:auto;border:1px solid #d9e5dc;border-radius:10px;background:#fff}
+.weekly-table-wrap{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
 .weekly-table{width:100%;border-collapse:collapse;font-size:12px}
-.weekly-table th{background:#eaf2ec;color:#1e293b;font-weight:700;padding:9px 11px;border-bottom:1px solid #d5e2d8;position:sticky;top:0;z-index:2;white-space:normal;line-height:1.25}
+.weekly-table th{background:#f8fafc;color:#475569;font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2;white-space:normal;line-height:1.25}
+.weekly-table th.sortable:hover{background:#eef2f6;color:var(--ink)}
 .weekly-table th.num,.weekly-table td.num{text-align:right;font-variant-numeric:tabular-nums}
-.weekly-table td{padding:8px 11px;border-bottom:1px solid #eef2f6;color:var(--ink)}
-.weekly-table tr:hover td{background:#f7fbf8}
-.weekly-table tr.weekly-total-row td{background:#f1f5f9;font-weight:800;border-top:2px solid #cbd5e1;position:sticky;bottom:0;z-index:1}
-.weekly-sticky-col{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 #e2e8f0}
-.weekly-table th.weekly-sticky-col{background:#eaf2ec;z-index:3}
-.weekly-table tr.weekly-total-row td.weekly-sticky-col{background:#f1f5f9;z-index:2}
+.weekly-table td{padding:8px 10px;border-bottom:1px solid var(--line-soft);color:var(--ink)}
+.weekly-table tr:hover td{background:#fafcfb}
+.weekly-table tr.weekly-total-row td{background:#f8fafc;color:var(--ink);font-weight:800;border-top:2px solid var(--line);border-bottom:none;position:sticky;bottom:0;z-index:1}
+.weekly-sticky-col{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 var(--line-soft)}
+.weekly-table tr:hover td.weekly-sticky-col{background:#fafcfb}
+.weekly-table th.weekly-sticky-col{background:#f8fafc;z-index:3}
+.weekly-table tr.weekly-total-row td.weekly-sticky-col{background:#f8fafc;z-index:2}
+.weekly-total-cell{background:#f8fafc;color:var(--ink);font-weight:700}
+.weekly-table th.weekly-total-th{background:#f8fafc;color:#475569}
+.weekly-table tr:hover td.weekly-total-cell{background:#f1f5f9}
+.weekly-table tr.weekly-total-row td.weekly-total-cell{background:#f8fafc;color:var(--ink)}
 .card{background:var(--surface);border:1px solid rgba(226,232,240,.9);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);min-width:0;transition:box-shadow .16s,border-color .16s}
 .grid-kpi-5>.card,.grid-kpi-4>.card{position:relative;overflow:hidden;border-top:3px solid #10b981;background:linear-gradient(180deg,#ffffff 0%,#fbfdfc 100%)}
 .grid-kpi-5>.card:hover,.grid-kpi-4>.card:hover{box-shadow:0 10px 26px rgba(6,38,20,.14);border-color:#cbd5e1}
@@ -741,12 +747,12 @@ tr:hover td{background:#fafcfb}
                   <table class="weekly-table" id="weeklyPlatformTable">
                     <thead>
                       <tr>
-                        <th>Platform</th>
-                        <th class="num">Komplain minggu ini</th>
-                        <th class="num">Porsi</th>
-                        <th class="num">Minggu lalu</th>
-                        <th class="num">vs minggu lalu</th>
-                        <th>Status</th>
+                        <th class="sortable" onclick="sortWeeklyBreakdown('platform','name')">Platform ↕</th>
+                        <th class="sortable num weekly-total-th" onclick="sortWeeklyBreakdown('platform','cur')">Komplain minggu ini ↕</th>
+                        <th class="sortable num" onclick="sortWeeklyBreakdown('platform','porsi')">Porsi ↕</th>
+                        <th class="sortable num" onclick="sortWeeklyBreakdown('platform','prev')">Minggu lalu ↕</th>
+                        <th class="sortable num" onclick="sortWeeklyBreakdown('platform','pct')">vs minggu lalu ↕</th>
+                        <th class="sortable" onclick="sortWeeklyBreakdown('platform','pct')">Status ↕</th>
                       </tr>
                     </thead>
                     <tbody id="weeklyPlatformBody"></tbody>
@@ -758,12 +764,12 @@ tr:hover td{background:#fafcfb}
                   <table class="weekly-table" id="weeklyCategoryTable">
                     <thead>
                       <tr>
-                        <th>Tipe komplain</th>
-                        <th class="num">Komplain minggu ini</th>
-                        <th class="num">Porsi</th>
-                        <th class="num">Minggu lalu</th>
-                        <th class="num">vs minggu lalu</th>
-                        <th>Status</th>
+                        <th class="sortable" onclick="sortWeeklyBreakdown('kategori','name')">Tipe komplain ↕</th>
+                        <th class="sortable num weekly-total-th" onclick="sortWeeklyBreakdown('kategori','cur')">Komplain minggu ini ↕</th>
+                        <th class="sortable num" onclick="sortWeeklyBreakdown('kategori','porsi')">Porsi ↕</th>
+                        <th class="sortable num" onclick="sortWeeklyBreakdown('kategori','prev')">Minggu lalu ↕</th>
+                        <th class="sortable num" onclick="sortWeeklyBreakdown('kategori','pct')">vs minggu lalu ↕</th>
+                        <th class="sortable" onclick="sortWeeklyBreakdown('kategori','pct')">Status ↕</th>
                       </tr>
                     </thead>
                     <tbody id="weeklyCategoryBody"></tbody>
@@ -775,12 +781,12 @@ tr:hover td{background:#fafcfb}
                   <table class="weekly-table" id="weeklyAllAreaTable">
                     <thead>
                       <tr>
-                        <th>Area</th>
-                        <th class="num">Komplain minggu ini</th>
-                        <th class="num">Porsi</th>
-                        <th class="num">Minggu lalu</th>
-                        <th class="num">vs minggu lalu</th>
-                        <th>Status</th>
+                        <th class="sortable" onclick="sortWeeklyBreakdown('area','name')">Area ↕</th>
+                        <th class="sortable num weekly-total-th" onclick="sortWeeklyBreakdown('area','cur')">Komplain minggu ini ↕</th>
+                        <th class="sortable num" onclick="sortWeeklyBreakdown('area','porsi')">Porsi ↕</th>
+                        <th class="sortable num" onclick="sortWeeklyBreakdown('area','prev')">Minggu lalu ↕</th>
+                        <th class="sortable num" onclick="sortWeeklyBreakdown('area','pct')">vs minggu lalu ↕</th>
+                        <th class="sortable" onclick="sortWeeklyBreakdown('area','pct')">Status ↕</th>
                       </tr>
                     </thead>
                     <tbody id="weeklyAllAreaBody"></tbody>
@@ -1042,27 +1048,85 @@ tr:hover td{background:#fafcfb}
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-head">
+        <div class="card" id="crSlidingCard">
+          <div class="weekly-card-top">
             <div>
-              <h2 class="card-title">Peringkat Komplain per 10.000 per Area / 各代理区万票投诉率明细</h2>
-              <p class="card-sub" id="crAreaTableMeta">0 area</p>
+              <h2 class="card-title" id="crSlideTitle">Semua area · -</h2>
+              <p class="card-sub" id="crSlideSub">Periode lalu: -</p>
             </div>
-            <input type="text" id="crAreaSearchInput" class="dd-search" style="width:220px;margin:0" placeholder="Cari area..." oninput="renderComplaintRateAreaTable()">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <input type="text" id="crTableSearchInput" class="dd-search" style="width:210px;margin:0" placeholder="Cari area / platform / komplain..." oninput="renderCrSlidingTables()">
+            </div>
           </div>
-          <div class="table-wrap" style="max-height:420px;overflow-y:auto">
-            <table>
-              <thead>
-                <tr>
-                  <th>Area</th>
-                  <th class="num">Total Komplain</th>
-                  <th class="num">Volume Ditangani (Tab 4)</th>
-                  <th class="num">Rate per 10.000</th>
-                  <th class="num">Kontribusi Komplain</th>
-                </tr>
-              </thead>
-              <tbody id="crAreaTableBody"></tbody>
-            </table>
+
+          <div class="weekly-slide-bar">
+            <div class="seg-tabs" role="tablist" aria-label="Pilih tabel komplain per 10.000">
+              <button type="button" class="seg-tab active" id="crTab0" onclick="goToCrSlide(0)">1. Semua Area</button>
+              <button type="button" class="seg-tab" id="crTab1" onclick="goToCrSlide(1)">2. Per Platform</button>
+              <button type="button" class="seg-tab" id="crTab2" onclick="goToCrSlide(2)">3. Per Tipe Komplain</button>
+            </div>
+            <div class="weekly-slide-pager">
+              <button type="button" class="btn btn-sm" id="btnCrTblPrev" onclick="shiftCrSlide(-1)">◀ Geser</button>
+              <span class="weekly-slide-count" id="crSlideCounter">1 / 3</span>
+              <button type="button" class="btn btn-sm" id="btnCrTblNext" onclick="shiftCrSlide(1)">Geser ▶</button>
+            </div>
+          </div>
+
+          <div class="weekly-slider-viewport">
+            <div class="weekly-slide-pane" id="crPane0">
+              <div class="weekly-table-wrap">
+                <table class="weekly-table" id="crAreaSlideTable">
+                  <thead>
+                    <tr>
+                      <th class="sortable" onclick="sortCrSlideTable('area','name')">Area ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('area','comp')">Komplain ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('area','vol')">Kiriman ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('area','rate')">Rate / 10,000 ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('area','prevRate')">Periode lalu ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('area','diff')">vs periode lalu ↕</th>
+                      <th class="sortable" onclick="sortCrSlideTable('area','diff')">Status ↕</th>
+                    </tr>
+                  </thead>
+                  <tbody id="crAreaTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="weekly-slide-pane hidden" id="crPane1">
+              <div class="weekly-table-wrap">
+                <table class="weekly-table" id="crPlatformSlideTable">
+                  <thead>
+                    <tr>
+                      <th class="sortable" onclick="sortCrSlideTable('platform','name')">Platform ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('platform','comp')">Komplain ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('platform','vol')">Kiriman ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('platform','rate')">Rate / 10,000 ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('platform','prevRate')">Periode lalu ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('platform','diff')">vs periode lalu ↕</th>
+                      <th class="sortable" onclick="sortCrSlideTable('platform','diff')">Status ↕</th>
+                    </tr>
+                  </thead>
+                  <tbody id="crPlatformTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="weekly-slide-pane hidden" id="crPane2">
+              <div class="weekly-table-wrap">
+                <table class="weekly-table" id="crCategorySlideTable">
+                  <thead>
+                    <tr>
+                      <th class="sortable" onclick="sortCrSlideTable('kategori','name')">Tipe Komplain ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('kategori','comp')">Komplain ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('kategori','vol')">Kiriman ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('kategori','rate')">Rate / 10,000 ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('kategori','prevRate')">Periode lalu ↕</th>
+                      <th class="sortable num" onclick="sortCrSlideTable('kategori','diff')">vs periode lalu ↕</th>
+                      <th class="sortable" onclick="sortCrSlideTable('kategori','diff')">Status ↕</th>
+                    </tr>
+                  </thead>
+                  <tbody id="crCategoryTableBody"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -4245,7 +4309,27 @@ function renderSummaryTable() {
 let weeklySlidesWeeks = [];
 let weeklySlidesWeekIdx = 0;
 let weeklyCurrentSlideIdx = 0;
+let weeklyAreaTypeSort = { col: 'total', dir: 'desc' };
+let weeklyBreakdownSorts = {
+  platform: { col: 'cur', dir: 'desc' },
+  kategori: { col: 'cur', dir: 'desc' },
+  area: { col: 'cur', dir: 'desc' }
+};
 const WEEKLY_MONTH_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+function sortWeeklyAreaType(col) {
+  if (weeklyAreaTypeSort.col === col) weeklyAreaTypeSort.dir = weeklyAreaTypeSort.dir === 'asc' ? 'desc' : 'asc';
+  else { weeklyAreaTypeSort.col = col; weeklyAreaTypeSort.dir = col === 'area' ? 'asc' : 'desc'; }
+  renderWeeklySlidingTables();
+}
+
+function sortWeeklyBreakdown(group, col) {
+  const st = weeklyBreakdownSorts[group];
+  if (!st) return;
+  if (st.col === col) st.dir = st.dir === 'asc' ? 'desc' : 'asc';
+  else { st.col = col; st.dir = col === 'name' ? 'asc' : 'desc'; }
+  renderWeeklySlidingTables();
+}
 
 function fmtYmdShort(ymd, withYear = false) {
   if (!ymd || ymd.length < 10) return ymd || '-';
@@ -4277,15 +4361,15 @@ function getPrevCalendarWeekKey(mondayYMD) {
 }
 
 function getWeeklyStatusBadge(currVal, prevVal) {
-  if (prevVal <= 0 && currVal > 0) return { pctText: 'Baru', pctColor: '#b91c1c', badge: '<span class="badge badge-bad">Baru</span>' };
+  if (prevVal <= 0 && currVal > 0) return { pctText: 'Baru', pctColor: 'var(--rose)', badge: '<span class="badge badge-bad">Baru</span>' };
   if (prevVal <= 0 && currVal <= 0) return { pctText: '-', pctColor: 'var(--soft)', badge: '<span class="badge badge-neutral">Stabil</span>' };
   const pct = ((currVal - prevVal) / prevVal) * 100;
   const sign = pct > 0 ? '+' : '';
   const pctText = `${sign}${pct.toFixed(1).replace('.', ',')}%`;
-  if (pct >= 25) return { pctText, pctColor: '#dc2626', badge: '<span class="badge badge-bad">Naik tajam</span>' };
-  if (pct > 5) return { pctText, pctColor: '#d97706', badge: '<span class="badge badge-warn">Naik</span>' };
-  if (pct < -5) return { pctText, pctColor: '#16a34a', badge: '<span class="badge badge-ok">Turun</span>' };
-  return { pctText, pctColor: '#475569', badge: '<span class="badge badge-neutral">Stabil</span>' };
+  if (pct >= 25) return { pctText, pctColor: 'var(--rose)', badge: '<span class="badge badge-bad">Naik tajam</span>' };
+  if (pct > 5) return { pctText, pctColor: 'var(--amber)', badge: '<span class="badge badge-warn">Naik</span>' };
+  if (pct < -5) return { pctText, pctColor: 'var(--brand)', badge: '<span class="badge badge-ok">Turun</span>' };
+  return { pctText, pctColor: 'var(--muted)', badge: '<span class="badge badge-neutral">Stabil</span>' };
 }
 
 function goToWeeklySlide(idx) {
@@ -4468,9 +4552,19 @@ function renderWeeklySlidingTables() {
   areaTypeCur.forEach((m, area) => {
     let rowTot = 0;
     m.forEach(v => { rowTot += v; if (v > maxCellVal) maxCellVal = v; });
-    areaRows1.push({ area, map: m, total: rowTot, prevTotal: areaTypePrevTotals.get(area) || 0 });
+    const prevTot = areaTypePrevTotals.get(area) || 0;
+    const pctVal = prevTot > 0 ? ((rowTot - prevTot) / prevTot) * 100 : (rowTot > 0 ? 999999 : 0);
+    areaRows1.push({ area, map: m, total: rowTot, prevTotal: prevTot, pctVal });
   });
-  areaRows1.sort((a, b) => b.total - a.total);
+  areaRows1.sort((a, b) => {
+    const dir = weeklyAreaTypeSort.dir === 'asc' ? 1 : -1;
+    if (weeklyAreaTypeSort.col === 'area') return a.area.localeCompare(b.area) * dir;
+    if (weeklyAreaTypeSort.col === 'total') return (a.total - b.total) * dir;
+    if (weeklyAreaTypeSort.col === 'pct') return (a.pctVal - b.pctVal) * dir;
+    const va = a.map.get(weeklyAreaTypeSort.col) || 0;
+    const vb = b.map.get(weeklyAreaTypeSort.col) || 0;
+    return (va - vb) * dir || (b.total - a.total);
+  });
 
   const t1Head = document.getElementById('weeklyAreaTypeHead');
   const t1Body = document.getElementById('weeklyAreaTypeBody');
@@ -4479,9 +4573,9 @@ function renderWeeklySlidingTables() {
       t1Head.innerHTML = '';
       t1Body.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--soft);padding:20px">Belum ada data pada minggu W${curW.weekNo}.</td></tr>`;
     } else {
-      t1Head.innerHTML = `<tr><th class="weekly-sticky-col">Area</th>` +
-        types.map(t => `<th class="num" style="min-width:92px">${escapeHtml(t)}</th>`).join('') +
-        `<th class="num" style="min-width:74px">Total</th><th class="num" style="min-width:94px">vs minggu lalu</th></tr>`;
+      t1Head.innerHTML = `<tr><th class="sortable weekly-sticky-col" onclick="sortWeeklyAreaType('area')">Area ↕</th>` +
+        types.map(t => `<th class="sortable num" style="min-width:92px" data-t="${escapeHtml(t)}" onclick="sortWeeklyAreaType(this.dataset.t)">${escapeHtml(t)} ↕</th>`).join('') +
+        `<th class="sortable num weekly-total-th" style="min-width:78px" onclick="sortWeeklyAreaType('total')">Total ↕</th><th class="sortable num" style="min-width:98px" onclick="sortWeeklyAreaType('pct')">vs minggu lalu ↕</th></tr>`;
 
       const colSums = new Map();
       let grandCur = 0, grandPrev = 0;
@@ -4497,14 +4591,16 @@ function renderWeeklySlidingTables() {
         const st = getWeeklyStatusBadge(r.total, r.prevTotal);
         const cells = types.map(t => {
           const val = r.map.get(t) || 0;
-          const alpha = val > 0 ? Math.min(0.32, 0.04 + (val / maxCellVal) * 0.28) : 0;
-          const bgStyle = val > 0 ? `background:rgba(15,98,55,${alpha.toFixed(3)});` : 'color:#94a3b8;';
-          return `<td class="num" style="${bgStyle}">${val > 0 ? val.toLocaleString() : '0'}</td>`;
+          if (val <= 0) return `<td class="num" style="color:#94a3b8">0</td>`;
+          const ratio = val / maxCellVal;
+          const alpha = 0.04 + ratio * 0.18;
+          const bgStyle = `background:rgba(16,185,129,${alpha.toFixed(3)});`;
+          return `<td class="num" style="${bgStyle}">${val.toLocaleString()}</td>`;
         }).join('');
         return `<tr>
           <td class="weekly-sticky-col"><strong>${escapeHtml(r.area)}</strong></td>
           ${cells}
-          <td class="num"><strong>${r.total.toLocaleString()}</strong></td>
+          <td class="num weekly-total-cell">${r.total.toLocaleString()}</td>
           <td class="num" style="font-weight:700;color:${st.pctColor}">${st.pctText}</td>
         </tr>`;
       }).join('');
@@ -4513,7 +4609,7 @@ function renderWeeklySlidingTables() {
       const totalRowHtml = `<tr class="weekly-total-row">
         <td class="weekly-sticky-col">Total</td>
         ${types.map(t => `<td class="num">${(colSums.get(t) || 0).toLocaleString()}</td>`).join('')}
-        <td class="num">${grandCur.toLocaleString()}</td>
+        <td class="num weekly-total-cell">${grandCur.toLocaleString()}</td>
         <td class="num" style="color:${gSt.pctColor}">${gSt.pctText}</td>
       </tr>`;
       t1Body.innerHTML = rowsHtml + totalRowHtml;
@@ -4521,7 +4617,7 @@ function renderWeeklySlidingTables() {
   }
 
   // --- Helper Render Tabel 2, 3, 4 ---
-  const renderBreakdownRows = (tbodyId, curMap, prevMap, curSum, emptyLabel) => {
+  const renderBreakdownRows = (groupKey, tbodyId, curMap, prevMap, curSum, emptyLabel) => {
     const tbody = document.getElementById(tbodyId);
     if (!tbody) return;
     const keys = new Set([...curMap.keys(), ...prevMap.keys()]);
@@ -4529,9 +4625,16 @@ function renderWeeklySlidingTables() {
     keys.forEach(k => {
       const c = curMap.get(k) || 0, p = prevMap.get(k) || 0;
       if (c === 0 && p === 0) return;
-      list.push({ name: k, cur: c, prev: p });
+      const porsiVal = curSum > 0 ? (c / curSum) * 100 : 0;
+      const pctVal = p > 0 ? ((c - p) / p) * 100 : (c > 0 ? 999999 : 0);
+      list.push({ name: k, cur: c, prev: p, porsi: porsiVal, pct: pctVal });
     });
-    list.sort((a, b) => b.cur - a.cur || b.prev - a.prev);
+    const stSort = weeklyBreakdownSorts[groupKey] || { col: 'cur', dir: 'desc' };
+    list.sort((a, b) => {
+      const dir = stSort.dir === 'asc' ? 1 : -1;
+      if (stSort.col === 'name') return a.name.localeCompare(b.name) * dir;
+      return ((a[stSort.col] ?? 0) - (b[stSort.col] ?? 0)) * dir || (b.cur - a.cur);
+    });
     if (!list.length) {
       tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--soft);padding:20px">${emptyLabel}</td></tr>`;
       return;
@@ -4539,12 +4642,12 @@ function renderWeeklySlidingTables() {
     let prevSum = 0;
     list.forEach(it => { prevSum += it.prev; });
     const rowsHtml = list.map(it => {
-      const porsi = curSum > 0 ? ((it.cur / curSum) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
+      const porsi = curSum > 0 ? it.porsi.toFixed(1).replace('.', ',') + '%' : '0,0%';
       const st = getWeeklyStatusBadge(it.cur, it.prev);
       return `<tr>
         <td><strong>${escapeHtml(it.name)}</strong></td>
-        <td class="num"><strong>${it.cur.toLocaleString()}</strong></td>
-        <td class="num">${porsi}</td>
+        <td class="num weekly-total-cell">${it.cur.toLocaleString()}</td>
+        <td class="num" style="color:var(--muted)">${porsi}</td>
         <td class="num">${it.prev.toLocaleString()}</td>
         <td class="num" style="font-weight:700;color:${st.pctColor}">${st.pctText}</td>
         <td>${st.badge}</td>
@@ -4553,7 +4656,7 @@ function renderWeeklySlidingTables() {
     const totSt = getWeeklyStatusBadge(curSum, prevSum);
     const totalHtml = `<tr class="weekly-total-row">
       <td>Total</td>
-      <td class="num">${curSum.toLocaleString()}</td>
+      <td class="num weekly-total-cell">${curSum.toLocaleString()}</td>
       <td class="num">${curSum > 0 ? '100,0%' : '0,0%'}</td>
       <td class="num">${prevSum.toLocaleString()}</td>
       <td class="num" style="color:${totSt.pctColor}">${totSt.pctText}</td>
@@ -4562,9 +4665,9 @@ function renderWeeklySlidingTables() {
     tbody.innerHTML = rowsHtml + totalHtml;
   };
 
-  renderBreakdownRows('weeklyPlatformBody', platCur, platPrev, platCurSum, `Belum ada data platform pada W${curW.weekNo}.`);
-  renderBreakdownRows('weeklyCategoryBody', katCur, katPrev, katCurSum, `Belum ada data tipe komplain pada W${curW.weekNo}.`);
-  renderBreakdownRows('weeklyAllAreaBody', areaCur, areaPrev, areaCurSum, `Belum ada data area pada W${curW.weekNo}.`);
+  renderBreakdownRows('platform', 'weeklyPlatformBody', platCur, platPrev, platCurSum, `Belum ada data platform pada W${curW.weekNo}.`);
+  renderBreakdownRows('kategori', 'weeklyCategoryBody', katCur, katPrev, katCurSum, `Belum ada data tipe komplain pada W${curW.weekNo}.`);
+  renderBreakdownRows('area', 'weeklyAllAreaBody', areaCur, areaPrev, areaCurSum, `Belum ada data area pada W${curW.weekNo}.`);
 }
 
 // ============================================================================
@@ -5028,7 +5131,87 @@ function renderEffBreakdownSingleTable(group) {
 // VIEW 3: KOMPLAIN PER 10.000 RENDERER (TAB 1 ÷ TAB 4 × 10.000)
 // ============================================================================
 let crAreaRowsCache = [];
+let crPlatRowsCache = [];
+let crKatRowsCache = [];
+let crCurrentSlideIdx = 0;
+let crSlideSorts = {
+  area: { col: 'rate', dir: 'desc' },
+  platform: { col: 'rate', dir: 'desc' },
+  kategori: { col: 'rate', dir: 'desc' }
+};
+let crHeaderPeriodMeta = { curLabel: '-', prevLabel: '-' };
 let prAreaRowsCache = [];
+
+function fmtDateRangeLabelID(sDate, eDate, fallbackDates = []) {
+  let s = sDate || '', e = eDate || '';
+  if (!s || !e) {
+    let minD = '', maxD = '';
+    for (let i = 0; i < fallbackDates.length; i++) {
+      const d = fallbackDates[i]?.Tanggal;
+      if (!d) continue;
+      if (!minD || d < minD) minD = d;
+      if (!maxD || d > maxD) maxD = d;
+    }
+    if (!s) s = minD;
+    if (!e) e = maxD;
+  }
+  if (!s && !e) return 'Semua Tanggal';
+  if (s && e) return fmtWeekSpanRange(s, e);
+  return fmtYmdShort(s || e, true);
+}
+
+function goToCrSlide(idx) {
+  crCurrentSlideIdx = Math.max(0, Math.min(2, idx));
+  for (let i = 0; i < 3; i++) {
+    const pane = document.getElementById('crPane' + i);
+    if (pane) pane.classList.toggle('hidden', i !== crCurrentSlideIdx);
+    const t = document.getElementById('crTab' + i);
+    if (t) t.classList.toggle('active', i === crCurrentSlideIdx);
+  }
+  const cntEl = document.getElementById('crSlideCounter');
+  if (cntEl) cntEl.textContent = `${crCurrentSlideIdx + 1} / 3`;
+  const bPrev = document.getElementById('btnCrTblPrev');
+  const bNext = document.getElementById('btnCrTblNext');
+  if (bPrev) bPrev.disabled = crCurrentSlideIdx <= 0;
+  if (bNext) bNext.disabled = crCurrentSlideIdx >= 2;
+  const titles = [
+    `Semua area · ${crHeaderPeriodMeta.curLabel}`,
+    `Performa per platform · ${crHeaderPeriodMeta.curLabel}`,
+    `Performa per tipe komplain · ${crHeaderPeriodMeta.curLabel}`
+  ];
+  const titleEl = document.getElementById('crSlideTitle');
+  const subEl = document.getElementById('crSlideSub');
+  if (titleEl) titleEl.textContent = titles[crCurrentSlideIdx] || titles[0];
+  if (subEl) subEl.textContent = `Periode lalu: ${crHeaderPeriodMeta.prevLabel}`;
+}
+
+function shiftCrSlide(delta) {
+  const next = Math.max(0, Math.min(2, crCurrentSlideIdx + delta));
+  if (next === crCurrentSlideIdx) return;
+  goToCrSlide(next);
+}
+
+function sortCrSlideTable(group, col) {
+  const st = crSlideSorts[group];
+  if (!st) return;
+  if (st.col === col) st.dir = st.dir === 'asc' ? 'desc' : 'asc';
+  else { st.col = col; st.dir = col === 'name' ? 'asc' : 'desc'; }
+  renderCrSlidingTables();
+}
+
+function getCrRateStatusBadge(curRate, prevRate, hasPrev) {
+  if (!hasPrev || prevRate === null || prevRate === undefined || prevRate <= 0) {
+    return { diffText: '-', diffColor: 'var(--soft)', badge: '<span class="badge badge-neutral">Baru</span>' };
+  }
+  const diff = curRate - prevRate;
+  const pct = (diff / prevRate) * 100;
+  const sign = pct > 0 ? '+' : '';
+  const diffText = `${sign}${pct.toFixed(1).replace('.', ',')}%`;
+  if (pct >= 15) return { diffText, diffColor: 'var(--rose)', badge: '<span class="badge badge-bad">Naik tajam</span>' };
+  if (pct > 3) return { diffText, diffColor: 'var(--amber)', badge: '<span class="badge badge-warn">Naik</span>' };
+  if (pct < -3) return { diffText, diffColor: 'var(--brand)', badge: '<span class="badge badge-ok">Turun</span>' };
+  return { diffText, diffColor: 'var(--muted)', badge: '<span class="badge badge-neutral">Stabil</span>' };
+}
 
 function setCrTrendMode(mode) {
   currentCrTrendMode = mode;
@@ -5072,34 +5255,54 @@ function renderComplaintRateTrendChart(data, sDate, eDate, pSet, aSet) {
   renderSvgLineOrBar('crTrendChartBox', labels, [{ name: 'Komplain / 10.000 AWB', color: '#059669', data: rates }], { kind: 'line', isDecimal: true });
 }
 
-function renderComplaintRateAreaTable() {
-  const q = (document.getElementById('crAreaSearchInput')?.value || '').trim().toLowerCase();
-  const rows = q ? crAreaRowsCache.filter(r => r.area.toLowerCase().includes(q)) : crAreaRowsCache;
-  document.getElementById('crAreaTableMeta').textContent = `${rows.length} area`;
-  const tbody = document.getElementById('crAreaTableBody');
-  if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--soft);padding:20px">Belum ada data volume/komplain sesuai filter.</td></tr>`;
-    return;
-  }
-  tbody.innerHTML = rows.map(r => `
-    <tr>
-      <td><strong>${escapeHtml(r.area)}</strong></td>
-      <td class="num">${r.comp.toLocaleString()}</td>
-      <td class="num">${Math.round(r.vol).toLocaleString()}</td>
-      <td class="num"><strong style="color:${r.rate >= 30 ? 'var(--rose)' : 'var(--brand)'}">${r.vol > 0 ? r.rate.toFixed(2) : '-'}</strong></td>
-      <td class="num">${r.share.toFixed(1)}%</td>
-    </tr>`).join('');
+function renderCrSlidingTables() {
+  const q = (document.getElementById('crTableSearchInput')?.value || '').trim().toLowerCase();
+  const renderOne = (groupKey, tbodyId, rawRows, emptyMsg) => {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+    const rows = q ? rawRows.filter(r => r.name.toLowerCase().includes(q)) : rawRows.slice();
+    const st = crSlideSorts[groupKey] || { col: 'rate', dir: 'desc' };
+    rows.sort((a, b) => {
+      const dir = st.dir === 'asc' ? 1 : -1;
+      if (st.col === 'name') return a.name.localeCompare(b.name) * dir;
+      const va = a[st.col] === null || a[st.col] === undefined ? -999999 : a[st.col];
+      const vb = b[st.col] === null || b[st.col] === undefined ? -999999 : b[st.col];
+      return (va - vb) * dir || (b.comp - a.comp);
+    });
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--soft);padding:20px">${emptyMsg}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(r => {
+      const rateStr = r.vol > 0 ? r.rate.toFixed(2).replace('.', ',') : '-';
+      const prevStr = (r.prevRate !== null && r.prevVol > 0) ? r.prevRate.toFixed(2).replace('.', ',') : '-';
+      const stBadge = getCrRateStatusBadge(r.rate, r.prevRate, r.vol > 0 && r.prevVol > 0);
+      return `<tr>
+        <td><strong>${escapeHtml(r.name)}</strong></td>
+        <td class="num weekly-total-cell">${Math.round(r.comp).toLocaleString()}</td>
+        <td class="num">${Math.round(r.vol).toLocaleString()}</td>
+        <td class="num"><strong style="color:${r.rate >= 30 ? 'var(--rose)' : 'var(--brand)'}">${rateStr}</strong></td>
+        <td class="num">${prevStr}</td>
+        <td class="num" style="font-weight:700;color:${stBadge.diffColor}">${stBadge.diffText}</td>
+        <td>${stBadge.badge}</td>
+      </tr>`;
+    }).join('');
+  };
+  renderOne('area', 'crAreaTableBody', crAreaRowsCache, 'Belum ada data area sesuai filter.');
+  renderOne('platform', 'crPlatformTableBody', crPlatRowsCache, 'Belum ada data platform sesuai filter.');
+  renderOne('kategori', 'crCategoryTableBody', crKatRowsCache, 'Belum ada data tipe komplain sesuai filter.');
 }
 
 function renderComplaintRateView(data, prevData, sDate, eDate, pSet, aSet, prevStart, prevEnd) {
   let totalComp = 0;
-  const areaComp = new Map();
-  const platComp = new Map();
+  const areaComp = new Map(), platComp = new Map(), katComp = new Map();
   for (let i = 0; i < data.length; i++) {
     const r = data[i];
     const c = Number(r.Count) || 0;
     totalComp += c;
     platComp.set(r.Platform, (platComp.get(r.Platform) || 0) + c);
+    const kat = normalizeKategoriName(r.Kategori, 'Lainnya 其他');
+    katComp.set(kat, (katComp.get(kat) || 0) + c);
     if (!isEmptyOrDummyArea(r.Area)) areaComp.set(r.Area, (areaComp.get(r.Area) || 0) + c);
   }
   const volPSet = getActiveVolumePlatformSet('cr');
@@ -5108,8 +5311,20 @@ function renderComplaintRateView(data, prevData, sDate, eDate, pSet, aSet, prevS
   const curRate = totalVol > 0 ? (totalComp / totalVol) * 10000 : 0;
 
   let prevComp = 0;
-  for (let i = 0; i < prevData.length; i++) prevComp += Number(prevData[i].Count) || 0;
-  const prevVol = (prevStart || prevEnd) ? computeVolumeDenominator(prevStart, prevEnd, pSet, aSet, null, volPSet).totalVol : 0;
+  const prevAreaComp = new Map(), prevPlatComp = new Map(), prevKatComp = new Map();
+  for (let i = 0; i < prevData.length; i++) {
+    const r = prevData[i];
+    const c = Number(r.Count) || 0;
+    prevComp += c;
+    prevPlatComp.set(r.Platform, (prevPlatComp.get(r.Platform) || 0) + c);
+    const kat = normalizeKategoriName(r.Kategori, 'Lainnya 其他');
+    prevKatComp.set(kat, (prevKatComp.get(kat) || 0) + c);
+    if (!isEmptyOrDummyArea(r.Area)) prevAreaComp.set(r.Area, (prevAreaComp.get(r.Area) || 0) + c);
+  }
+  const prevVolRes = (prevStart || prevEnd)
+    ? computeVolumeDenominator(prevStart, prevEnd, pSet, aSet, r => r.Area, volPSet, { perAreaMap: true })
+    : { totalVol: 0, map: new Map() };
+  const prevVol = prevVolRes.totalVol;
   const prevRate = prevVol > 0 ? (prevComp / prevVol) * 10000 : 0;
 
   document.getElementById('crKpiRate').textContent = curRate.toFixed(2);
@@ -5149,7 +5364,7 @@ function renderComplaintRateView(data, prevData, sDate, eDate, pSet, aSet, prevS
     deltaEl.className = 'badge badge-neutral';
   }
 
-  // Area table & Top Area
+  // Slide 1: Semua Area
   const allAreas = new Set([...areaComp.keys(), ...volAreaRes.map.keys()]);
   const areaRows = [];
   allAreas.forEach(area => {
@@ -5158,7 +5373,11 @@ function renderComplaintRateView(data, prevData, sDate, eDate, pSet, aSet, prevS
     const vol = volAreaRes.map.get(area) || 0;
     if (comp === 0 && vol === 0) return;
     const rate = vol > 0 ? (comp / vol) * 10000 : 0;
-    areaRows.push({ area, comp, vol, rate, share: totalComp > 0 ? (comp / totalComp) * 100 : 0 });
+    const pComp = prevAreaComp.get(area) || 0;
+    const pVol = prevVolRes.map.get(area) || 0;
+    const pRate = pVol > 0 ? (pComp / pVol) * 10000 : null;
+    const diff = (vol > 0 && pRate !== null && pRate > 0) ? ((rate - pRate) / pRate) * 100 : null;
+    areaRows.push({ name: area, area, comp, vol, rate, prevVol: pVol, prevRate: pRate, diff });
   });
   areaRows.sort((a, b) => b.rate - a.rate || b.comp - a.comp);
   crAreaRowsCache = areaRows;
@@ -5168,19 +5387,25 @@ function renderComplaintRateView(data, prevData, sDate, eDate, pSet, aSet, prevS
 
   renderComplaintRateTrendChart(data, sDate, eDate, pSet, aSet);
 
-  // Platform chart per kategori platform Tab 4
-  const volPlatMap = new Map();
-  const activePlatFilter = (volPSet && volPSet.size > 0) ? volPSet : pSet;
-  for (let i = 0; i < volumeSheetData.length; i++) {
-    const r = volumeSheetData[i];
-    if (sDate && r.Tanggal < sDate) continue;
-    if (eDate && r.Tanggal > eDate) continue;
-    const rArea = cleanBlankText(r.Area) || 'Unknown Area';
-    if (aSet && !aSet.has(rArea)) continue;
-    if (!aSet && r.Platform === 'Paket E-commerce 电商件' && !isHqArea(rArea)) continue;
-    if (activePlatFilter && !activePlatFilter.has(r.Platform)) continue;
-    volPlatMap.set(r.Platform, (volPlatMap.get(r.Platform) || 0) + (Number(r.Volume) || 0));
-  }
+  // Hitung Volume per kategori platform Tab 4 (periode ini & periode lalu)
+  const calcVolByTab4Plat = (sd, ed) => {
+    const m = new Map();
+    const activePlatFilter = (volPSet && volPSet.size > 0) ? volPSet : pSet;
+    for (let i = 0; i < volumeSheetData.length; i++) {
+      const r = volumeSheetData[i];
+      if (sd && r.Tanggal < sd) continue;
+      if (ed && r.Tanggal > ed) continue;
+      const rArea = cleanBlankText(r.Area) || 'Unknown Area';
+      if (aSet && !aSet.has(rArea)) continue;
+      if (!aSet && r.Platform === 'Paket E-commerce 电商件' && !isHqArea(rArea)) continue;
+      if (activePlatFilter && !activePlatFilter.has(r.Platform)) continue;
+      m.set(r.Platform, (m.get(r.Platform) || 0) + (Number(r.Volume) || 0));
+    }
+    return m;
+  };
+  const volPlatMap = calcVolByTab4Plat(sDate, eDate);
+  const prevVolPlatMap = (prevStart || prevEnd) ? calcVolByTab4Plat(prevStart, prevEnd) : new Map();
+
   const tab4Plats = getVolumePlatformOptions();
   const pLabels = [], pRates = [];
   tab4Plats.forEach(pl => {
@@ -5192,7 +5417,46 @@ function renderComplaintRateView(data, prevData, sDate, eDate, pSet, aSet, prevS
   });
   const crPlatPal = { 'Total E-com': '#0f766e', 'Shopee': '#f97316', 'TikTok': '#0f172a', 'Lazada': '#2563eb' };
   renderSvgLineOrBar('crPlatformChartBox', pLabels, [{ name: 'Rate / 10.000', color: '#0284c7', barColors: pLabels.map((l, i) => crPlatPal[l] || ['#0284c7','#6366f1','#10b981','#f59e0b'][i % 4]), data: pRates }], { kind: 'bar', isDecimal: true });
-  renderComplaintRateAreaTable();
+
+  // Slide 2: Per Platform (semua platform di data komplain + Total E-com jika ada volume khusus)
+  const platKeys = new Set([...platComp.keys(), ...prevPlatComp.keys()]);
+  const platRows = [];
+  platKeys.forEach(pl => {
+    if (pl === 'Paket E-commerce 电商件') return;
+    const comp = platComp.get(pl) || 0;
+    const pComp = prevPlatComp.get(pl) || 0;
+    if (comp === 0 && pComp === 0) return;
+    const vSpecific = volPlatMap.get(pl) || 0;
+    const vol = vSpecific > 0 ? vSpecific : totalVol;
+    const pVSpecific = prevVolPlatMap.get(pl) || 0;
+    const pVol = pVSpecific > 0 ? pVSpecific : prevVol;
+    const rate = vol > 0 ? (comp / vol) * 10000 : 0;
+    const pRate = pVol > 0 ? (pComp / pVol) * 10000 : null;
+    const diff = (vol > 0 && pRate !== null && pRate > 0) ? ((rate - pRate) / pRate) * 100 : null;
+    platRows.push({ name: pl, comp, vol, rate, prevVol: pVol, prevRate: pRate, diff });
+  });
+  crPlatRowsCache = platRows;
+
+  // Slide 3: Per Tipe Komplain (komplain per tipe ÷ total volume ditangani × 10.000)
+  const katKeys = new Set([...katComp.keys(), ...prevKatComp.keys()]);
+  const katRows = [];
+  katKeys.forEach(kt => {
+    const comp = katComp.get(kt) || 0;
+    const pComp = prevKatComp.get(kt) || 0;
+    if (comp === 0 && pComp === 0) return;
+    const rate = totalVol > 0 ? (comp / totalVol) * 10000 : 0;
+    const pRate = prevVol > 0 ? (pComp / prevVol) * 10000 : null;
+    const diff = (totalVol > 0 && pRate !== null && pRate > 0) ? ((rate - pRate) / pRate) * 100 : null;
+    katRows.push({ name: kt, comp, vol: totalVol, rate, prevVol, prevRate: pRate, diff });
+  });
+  crKatRowsCache = katRows;
+
+  crHeaderPeriodMeta = {
+    curLabel: fmtDateRangeLabelID(sDate, eDate, data),
+    prevLabel: (prevStart || prevEnd) ? fmtDateRangeLabelID(prevStart, prevEnd, prevData) : '-'
+  };
+  goToCrSlide(crCurrentSlideIdx);
+  renderCrSlidingTables();
 }
 
 // ============================================================================
