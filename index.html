@@ -258,7 +258,7 @@ tr:hover td{background:#fafcfb}
         </div>
         <div class="top-actions">
           <span class="update-chip" id="topLastUpdateChip" title="Waktu update data terakhir"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span id="topLastUpdateText">Last update: -</span></span>
-          <div class="dd-wrap" style="display:inline-block">
+          <div class="dd-wrap" style="display:inline-block" id="rawDataComplainWrap">
             <button type="button" class="btn btn-sm" id="btnRawDataFeishu" onclick="toggleDropdown('dropdownRawDataLinks', event)" title="Pilih Raw Data Tiket Komplain di Feishu Sheets berdasarkan periode bulan" style="border-color:#93c5fd;background:#eff6ff;color:#1d4ed8">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg> Raw Data Tiket Komplain ▾
             </button>
@@ -272,6 +272,9 @@ tr:hover td{background:#fafcfb}
               <a href="https://jetcargo.sg.feishu.cn/sheets/TMEisM1UzhiH5FtACBulYCzCgB1" target="_blank" rel="noopener noreferrer" class="preset-btn" onclick="document.getElementById('dropdownRawDataLinks').classList.remove('show')" style="display:flex;align-items:center;justify-content:space-between;text-decoration:none;gap:10px"><span><strong>Bulan 11–12</strong> (Nov–Des)</span><span style="color:#1d4ed8;font-weight:700">Buka ↗</span></a>
             </div>
           </div>
+          <a href="https://jetcargo.sg.feishu.cn/sheets/Oi4vsCckDhxQbDtrlCLlSBnHgjA?sheet=2hxASW" target="_blank" rel="noopener noreferrer" class="btn btn-sm hidden" id="btnRawDataPenalty" title="Buka Raw Data Denda (Penalty_Data) di Feishu Sheets" style="border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;text-decoration:none">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg> Raw Data Denda ↗
+          </a>
           <button type="button" class="btn btn-sm btn-primary" id="btnSyncDatabase" onclick="syncFeishuDatabaseNow()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Sinkronisasi Database</button>
           <button type="button" class="btn btn-sm" onclick="checkServerJsonUpdate(true, true)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Cek Update Server</button>
           <button type="button" class="btn btn-sm btn-soft" onclick="copyDashboardImage()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Salin Gambar</button>
@@ -1610,6 +1613,12 @@ function switchView(view) {
   });
   const filterBar = document.getElementById('globalFilterBar');
   const penFilterBar = document.getElementById('penaltyFilterBar');
+  const rawComplainWrap = document.getElementById('rawDataComplainWrap');
+  const rawPenaltyBtn = document.getElementById('btnRawDataPenalty');
+  if (rawComplainWrap) rawComplainWrap.style.display = (view === 'penaltyRate') ? 'none' : 'inline-block';
+  if (rawPenaltyBtn) rawPenaltyBtn.classList.toggle('hidden', view !== 'penaltyRate');
+  const ddRaw = document.getElementById('dropdownRawDataLinks');
+  if (ddRaw) ddRaw.classList.remove('show');
   if (view === 'dashboard') {
     document.getElementById('viewDashboard').classList.remove('hidden');
     document.getElementById('navDashboard').classList.add('active');
