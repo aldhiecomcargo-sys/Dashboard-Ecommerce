@@ -56,9 +56,20 @@ body:not(.is-admin) .admin-only-block{display:none!important}
 .page-head h1{margin:0;font-size:16.5px;font-weight:800;color:var(--ink);letter-spacing:-.2px}
 .page-head p{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
 .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.status-banner{background:#fff;border-radius:var(--radius);padding:11px 16px;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid rgba(255,255,255,.65);border-left:5px solid #10b981}
-.filter-card{background:#fff;border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.7)}
-.filter-label-top{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px;display:block}
+/* Top 3 Bars: Unified Compact Executive Header Strip */
+.status-banner{background:linear-gradient(90deg,#ffffff 0%,#f7fcf9 100%);border-radius:12px;padding:8px 14px;box-shadow:0 3px 12px rgba(6,38,20,.08);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid rgba(16,185,129,.22);border-left:4px solid #10b981}
+.status-banner-left{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);min-width:0}
+.status-pulse{width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.18);flex-shrink:0}
+.status-pill-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:#ecfdf5;border:1px solid #bbf7d0;color:#065f46;font-size:11px;font-weight:700;white-space:nowrap}
+.filter-card{background:#fff;border-radius:12px;padding:9px 13px;box-shadow:0 4px 14px rgba(6,38,20,.09);border:1px solid rgba(255,255,255,.85)}
+.filter-label-top{font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.35px;margin-bottom:4px;display:block}
+.ctx-strip{background:linear-gradient(90deg,#f8fafc 0%,#ffffff 100%);border:1px solid #e2e8f0;border-left:4px solid var(--brand);border-radius:12px;padding:9px 14px;box-shadow:0 3px 10px rgba(6,38,20,.07);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px}
+.ctx-strip-main{display:flex;flex-direction:column;gap:3px;min-width:240px;flex:1 1 340px}
+.ctx-strip-title{font-weight:800;font-size:12.5px;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap;line-height:1.4}
+.ctx-strip-formula{color:var(--brand);background:#ecfdf5;border:1px solid #bbf7d0;padding:1px 8px;border-radius:6px;font-size:11px;font-weight:700;display:inline-block;max-width:100%}
+.ctx-strip-sub{font-size:11px;color:var(--muted);line-height:1.35}
+.ctx-strip-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:0 1 auto}
+.ctx-source-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#f1f5f9;border:1px solid #e2e8f0;color:#334155;font-size:11px;font-weight:700;white-space:nowrap}
 
 /* Buttons & Inputs */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:600;font-size:12px;cursor:pointer;transition:all .15s;white-space:nowrap}
@@ -75,11 +86,15 @@ body:not(.is-admin) .admin-only-block{display:none!important}
 .badge-neutral{background:#f1f5f9;color:#475569}
 
 /* Filters */
-.filter-bar{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr)) auto;gap:10px;align-items:end}
+.filter-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:9px;align-items:end}
+.filter-bar>.dd-wrap{min-width:0}
 .dd-wrap{position:relative}
-.dd-btn{width:100%;height:34px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 10px;background:#fff;border:1px solid var(--line);border-radius:9px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;text-align:left}
-.dd-btn:hover{border-color:#94a3b8}
+.dd-btn{width:100%;height:35px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 11px;background:#f8fafc;border:1px solid #dbe3ec;border-radius:9px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;text-align:left;transition:border-color .15s,background .15s,box-shadow .15s}
+.dd-btn:hover{background:#fff;border-color:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.1)}
 .dd-btn-main{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.dd-btn-main .ico{color:var(--brand)}
+.filter-reset-btn{height:35px;padding:0 13px;font-weight:700;border-radius:9px;background:#f8fafc;border:1px solid #dbe3ec;color:#475569}
+.filter-reset-btn:hover{background:#fef2f2;border-color:#fecaca;color:#be123c}
 .dd-btn .dd-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .ico{width:14px;height:14px;flex-shrink:0;display:inline-block;vertical-align:middle}
 .dd-menu{display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:260px;width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 28px rgba(15,23,42,.12);padding:10px;z-index:40;max-height:360px;overflow-y:auto}
@@ -94,7 +109,7 @@ body:not(.is-admin) .admin-only-block{display:none!important}
 .preset-btn:hover{background:var(--brand-soft);color:var(--brand)}
 
 /* Content & Cards */
-.content{padding:18px 20px 36px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.content{padding:14px 20px 36px;display:flex;flex-direction:column;gap:11px;min-width:0}
 .content>section,.main-wrap,.filter-card{min-width:0}
 .grid-kpi-5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .grid-kpi-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -285,10 +300,11 @@ tr:hover td{background:#fafcfb}
     <main class="content" id="dashboardCaptureArea">
       <!-- STATUS BANNER CARD -->
       <div class="status-banner" id="statusBannerCard">
-        <div style="font-size:12.5px;color:var(--ink)">
-          <strong>Status Dashboard:</strong> <span id="topStatusBannerText">Menunggu sinkronisasi data dari Supabase...</span>
+        <div class="status-banner-left">
+          <span class="status-pulse" aria-hidden="true"></span>
+          <span><strong>Status Dashboard:</strong> <span id="topStatusBannerText">Menunggu sinkronisasi data dari Supabase...</span></span>
         </div>
-        <div style="font-size:11.5px;color:var(--muted);font-weight:600" id="topFilterSummaryText">Filter: Semua Data</div>
+        <div class="status-pill-tag" id="topFilterSummaryText">Filter: Semua Data</div>
       </div>
 
       <!-- FILTER CARD -->
@@ -367,14 +383,14 @@ tr:hover td{background:#fafcfb}
           </div>
         </div>
           <div>
-            <button type="button" class="btn" style="height:34px;font-weight:700" onclick="resetAllFilters()">Reset Filter 重置</button>
+            <button type="button" class="btn filter-reset-btn" onclick="resetAllFilters()">Reset Filter 重置</button>
           </div>
         </div>
       </div>
 
       <!-- PENALTY FILTER CARD (KHUSUS MENU DENDA PER 10.000) -->
       <div class="filter-card hidden" id="penaltyFilterBar">
-        <div class="filter-bar" style="grid-template-columns:minmax(185px,1.1fr) repeat(4,minmax(120px,1fr)) auto">
+        <div class="filter-bar" style="grid-template-columns:repeat(5,minmax(0,1fr)) auto">
           <!-- Mode Waktu Penalty: Per Periode (Kolom A) vs Per Tanggal (Kolom B) — Saling Mengunci -->
           <div class="dd-wrap">
             <button type="button" class="dd-btn" id="btnPenTimeFilter" onclick="toggleDropdown('dropdownPenDateList', event)">
@@ -479,7 +495,7 @@ tr:hover td{background:#fafcfb}
           </div>
 
           <div>
-            <button type="button" class="btn" style="height:34px;font-weight:700" onclick="resetPenaltyFilters()">Reset Filter 重置</button>
+            <button type="button" class="btn filter-reset-btn" onclick="resetPenaltyFilters()">Reset Filter 重置</button>
           </div>
         </div>
       </div>
@@ -628,13 +644,18 @@ tr:hover td{background:#fafcfb}
       </section>
 
       <!-- VIEW 2: RATE EFISIENSI -->
-      <section id="viewEfficiency" class="hidden" style="display:flex;flex-direction:column;gap:14px">
-        <div class="card" style="padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
-          <div>
-            <div style="font-weight:800;font-size:13px">Periode Aktif: <span id="effActivePeriodLabel" style="color:var(--brand)">Semua Tanggal</span></div>
-            <div style="font-size:11px;color:var(--muted)" id="effComparePeriodLabel">Perbandingan periode sebelumnya</div>
+      <section id="viewEfficiency" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+        <div class="ctx-strip">
+          <div class="ctx-strip-main">
+            <div class="ctx-strip-title">
+              <span>Periode Aktif:</span>
+              <span id="effActivePeriodLabel" class="ctx-strip-formula">Semua Tanggal</span>
+            </div>
+            <div class="ctx-strip-sub" id="effComparePeriodLabel">Perbandingan periode sebelumnya</div>
           </div>
-          <span class="badge badge-neutral" id="effSourceBadge">Sumber: Data Efisiensi</span>
+          <div class="ctx-strip-right">
+            <span class="ctx-source-badge" id="effSourceBadge">Sumber: Data Efisiensi</span>
+          </div>
         </div>
 
         <div class="grid-kpi-4">
@@ -796,14 +817,17 @@ tr:hover td{background:#fafcfb}
       </section>
 
       <!-- VIEW 3: KOMPLAIN PER 10.000 -->
-      <section id="viewComplaintRate" class="hidden" style="display:flex;flex-direction:column;gap:14px">
-        <div class="card" style="padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
-          <div>
-            <div style="font-weight:800;font-size:13px">Rumus Rate Komplain per 10.000: <span style="color:var(--brand)">(Total Komplain ÷ Total Tiket Ditangani Tab 4) × 10.000</span></div>
-            <div style="font-size:11px;color:var(--muted)" id="crPlatformVolumeHint">Pembagi volume otomatis mengikuti kategori platform pada Tab 4 (Volume_Data).</div>
+      <section id="viewComplaintRate" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+        <div class="ctx-strip">
+          <div class="ctx-strip-main">
+            <div class="ctx-strip-title">
+              <span>Rumus:</span>
+              <span class="ctx-strip-formula">(Total Komplain ÷ Total Tiket Tab 4) × 10.000</span>
+            </div>
+            <div class="ctx-strip-sub" id="crPlatformVolumeHint">Pembagi volume otomatis mengikuti kategori platform pada Tab 4 (Volume_Data).</div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <div class="dd-wrap" style="min-width:255px">
+          <div class="ctx-strip-right">
+            <div class="dd-wrap" style="min-width:220px">
               <button type="button" class="dd-btn" id="btnCrVolPlatform" onclick="toggleDropdown('dropdownCrVolPlatformList', event)" title="Filter khusus kolom Platform pada Volume_Data (Tab 4)">
                 <span class="dd-btn-main"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg><span class="dd-txt" id="crVolPlatformLabel">Volume Platform: Otomatis (Tab 4)</span></span>
                 <span>▾</span>
@@ -814,7 +838,7 @@ tr:hover td{background:#fafcfb}
                 <div class="dd-list" id="checkboxContainerCrVolPlatform"></div>
               </div>
             </div>
-            <span class="badge badge-neutral" id="crSourceBadge">Sumber: Trend_Data &amp; Volume_Data</span>
+            <span class="ctx-source-badge" id="crSourceBadge">Sumber: Trend_Data &amp; Volume_Data</span>
           </div>
         </div>
 
@@ -895,14 +919,17 @@ tr:hover td{background:#fafcfb}
       </section>
 
       <!-- VIEW 4: DENDA PER 10.000 -->
-      <section id="viewPenaltyRate" class="hidden" style="display:flex;flex-direction:column;gap:14px">
-        <div class="card" style="padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
-          <div>
-            <div style="font-weight:800;font-size:13px">Rumus Rate Denda per 10.000: <span style="color:var(--brand)">(Total Pembagian Pembebanan Resi Denda ÷ Total Tiket Ditangani Tab 4) × 10.000</span></div>
-            <div style="font-size:11px;color:var(--muted)" id="prPlatformVolumeHint">Filter khusus Tab 3 (Tanggal, Platform, Area, Penanggung Jawab, Jenis Kesalahan Level 1) + Nominal Denda.</div>
+      <section id="viewPenaltyRate" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+        <div class="ctx-strip">
+          <div class="ctx-strip-main">
+            <div class="ctx-strip-title">
+              <span>Rumus:</span>
+              <span class="ctx-strip-formula">(Pembagian Resi Denda ÷ Total Tiket Tab 4) × 10.000</span>
+            </div>
+            <div class="ctx-strip-sub" id="prPlatformVolumeHint">Filter khusus Tab 3 (Tanggal, Platform, Area, Penanggung Jawab, Jenis Kesalahan Level 1) + Nominal Denda.</div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <div class="dd-wrap" style="min-width:255px">
+          <div class="ctx-strip-right">
+            <div class="dd-wrap" style="min-width:220px">
               <button type="button" class="dd-btn" id="btnPrVolPlatform" onclick="toggleDropdown('dropdownPrVolPlatformList', event)" title="Filter khusus kolom Platform pada Volume_Data (Tab 4)">
                 <span class="dd-btn-main"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg><span class="dd-txt" id="prVolPlatformLabel">Volume Platform: Otomatis (Tab 4)</span></span>
                 <span>▾</span>
@@ -913,7 +940,7 @@ tr:hover td{background:#fafcfb}
                 <div class="dd-list" id="checkboxContainerPrVolPlatform"></div>
               </div>
             </div>
-            <span class="badge badge-neutral" id="prSourceBadge">Sumber: Penalty_Data &amp; Volume_Data</span>
+            <span class="ctx-source-badge" id="prSourceBadge">Sumber: Penalty_Data &amp; Volume_Data</span>
           </div>
         </div>
 
