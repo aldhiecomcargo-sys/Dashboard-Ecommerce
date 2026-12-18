@@ -45,6 +45,15 @@ body:not(.is-admin) .admin-only-block{display:none!important}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--soft);flex-shrink:0}
 .dot.ok{background:#16a34a}.dot.warn{background:var(--amber)}.dot.err{background:var(--rose)}
 
+/* Capture Header (Khusus saat Salin Gambar) */
+.capture-header-strip{display:none;background:linear-gradient(135deg,#ffffff 0%,#f0fdf4 100%);border:1px solid #bbf7d0;border-left:5px solid #0f6237;border-radius:12px;padding:12px 16px;box-shadow:0 4px 14px rgba(6,38,20,.12);align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.capture-header-left{display:flex;align-items:center;gap:12px;min-width:0}
+.capture-header-title{font-size:16px;font-weight:800;color:#0f172a;line-height:1.25}
+.capture-header-sub{font-size:11.5px;color:#475569;margin-top:2px}
+.capture-header-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;font-weight:700;color:#065f46}
+.capture-header-chip{background:#dcfce7;border:1px solid #86efac;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.capturing-dashboard .capture-header-strip{display:flex}
+
 .main-wrap{flex:1;min-width:0;display:flex;flex-direction:column;background:linear-gradient(165deg,#136b3c 0%,#0d532d 48%,#093d21 100%);min-height:100vh}
 .topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);border-bottom:1px solid rgba(15,23,42,.08);padding:11px 22px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 16px rgba(5,32,17,.08)}
 .topbar-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -117,6 +126,30 @@ body:not(.is-admin) .admin-only-block{display:none!important}
 .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .grid-asymm{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
 .grid-asymm>*,.grid-2>*,.grid-3>*{min-width:0}
+
+/* Weekly 4-Table Slider */
+.weekly-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.weekly-week-nav{display:inline-flex;align-items:center;gap:8px;flex-shrink:0}
+.weekly-arrow-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#334155;font-weight:800;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s}
+.weekly-arrow-btn:hover:not(:disabled){background:#f0fdf4;border-color:#86efac;color:var(--brand)}
+.weekly-arrow-btn:disabled{opacity:.38;cursor:not-allowed}
+.weekly-week-label{font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap}
+.weekly-slide-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line-soft)}
+.weekly-slide-pager{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.weekly-slide-count{font-size:11.5px;font-weight:700;color:var(--muted);min-width:34px;text-align:center}
+.weekly-slider-viewport{width:100%;overflow:hidden;position:relative}
+.weekly-slider-track{display:flex;width:100%;transition:transform .28s cubic-bezier(.22,1,.36,1)}
+.weekly-slide-pane{flex:0 0 100%;width:100%;min-width:0}
+.weekly-table-wrap{max-height:430px;overflow:auto;border:1px solid #d9e5dc;border-radius:10px;background:#fff}
+.weekly-table{width:100%;border-collapse:collapse;font-size:12px}
+.weekly-table th{background:#eaf2ec;color:#1e293b;font-weight:700;padding:9px 11px;border-bottom:1px solid #d5e2d8;position:sticky;top:0;z-index:2;white-space:normal;line-height:1.25}
+.weekly-table th.num,.weekly-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.weekly-table td{padding:8px 11px;border-bottom:1px solid #eef2f6;color:var(--ink)}
+.weekly-table tr:hover td{background:#f7fbf8}
+.weekly-table tr.weekly-total-row td{background:#f1f5f9;font-weight:800;border-top:2px solid #cbd5e1;position:sticky;bottom:0;z-index:1}
+.weekly-sticky-col{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 #e2e8f0}
+.weekly-table th.weekly-sticky-col{background:#eaf2ec;z-index:3}
+.weekly-table tr.weekly-total-row td.weekly-sticky-col{background:#f1f5f9;z-index:2}
 .card{background:var(--surface);border:1px solid rgba(226,232,240,.9);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);min-width:0;transition:box-shadow .16s,border-color .16s}
 .grid-kpi-5>.card,.grid-kpi-4>.card{position:relative;overflow:hidden;border-top:3px solid #10b981;background:linear-gradient(180deg,#ffffff 0%,#fbfdfc 100%)}
 .grid-kpi-5>.card:hover,.grid-kpi-4>.card:hover{box-shadow:0 10px 26px rgba(6,38,20,.14);border-color:#cbd5e1}
@@ -298,6 +331,24 @@ tr:hover td{background:#fafcfb}
     </header>
 
     <main class="content" id="dashboardCaptureArea">
+      <!-- CAPTURE HEADER STRIP (TAMPIL OTOMATIS SAAT SALIN GAMBAR AGAR JUDUL TERLIHAT) -->
+      <div class="capture-header-strip" id="captureHeaderStrip">
+        <div class="capture-header-left">
+          <div class="jnt-hero-badge">
+            <div class="jnt-hero-top"><span class="jnt-hero-jt">J&amp;T</span><span class="jnt-hero-cargo">CARGO</span></div>
+            <div class="jnt-hero-tag">Performance E-Commerce</div>
+          </div>
+          <div>
+            <div class="capture-header-title" id="captureHeaderTitle">Dashboard Tren Komplain E-Commerce J&amp;T Cargo</div>
+            <div class="capture-header-sub" id="captureHeaderSubtitle">Ringkasan monitoring performance e-commerce</div>
+          </div>
+        </div>
+        <div class="capture-header-meta">
+          <span class="capture-header-chip" id="captureHeaderLastUpdate">Last update: -</span>
+          <span class="capture-header-chip" id="captureHeaderSnapshotTime">Disalin: -</span>
+        </div>
+      </div>
+
       <!-- STATUS BANNER CARD -->
       <div class="status-banner" id="statusBannerCard">
         <div class="status-banner-left">
@@ -616,7 +667,12 @@ tr:hover td{background:#fafcfb}
               <h2 class="card-title">Ringkasan Data Detail / 明细数据</h2>
               <p class="card-sub" id="summaryTableMeta">0 grup data</p>
             </div>
-            <input type="text" id="summarySearchInput" class="dd-search" style="width:240px;margin:0" placeholder="Cari area, outlet, kategori..." oninput="resetAndRenderSummaryTable()">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <select id="summaryWeekFilter" class="btn btn-sm" style="min-width:190px;height:32px" onchange="resetAndRenderSummaryTable()" title="Pilih 1 week">
+                <option value="">Semua Week</option>
+              </select>
+              <input type="text" id="summarySearchInput" class="dd-search" style="width:230px;margin:0" placeholder="Cari area, outlet, kategori..." oninput="resetAndRenderSummaryTable()">
+            </div>
           </div>
           <div class="table-wrap" style="max-height:420px;overflow-y:auto">
             <table>
@@ -625,8 +681,8 @@ tr:hover td{background:#fafcfb}
                   <th class="sortable" onclick="sortSummaryTable('Tanggal')">Tanggal ↕</th>
                   <th class="sortable" onclick="sortSummaryTable('Platform')">Platform ↕</th>
                   <th class="sortable" onclick="sortSummaryTable('Area')">Area ↕</th>
-                  <th class="sortable" onclick="sortSummaryTable('Kategori')">Kategori ↕</th>
                   <th class="sortable" onclick="sortSummaryTable('OutletGW')">Outlet / GW ↕</th>
+                  <th class="sortable" onclick="sortSummaryTable('Kategori')">Kategori Komplain ↕</th>
                   <th class="sortable num" onclick="sortSummaryTable('Count')">Total ↕</th>
                 </tr>
               </thead>
@@ -638,6 +694,99 @@ tr:hover td{background:#fafcfb}
             <div style="display:flex;gap:6px">
               <button type="button" class="btn btn-sm" id="btnPrevPage" onclick="changeSummaryPage(-1)">◀ Sebelumnya</button>
               <button type="button" class="btn btn-sm" id="btnNextPage" onclick="changeSummaryPage(1)">Berikutnya ▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly 4-Table Sliding Panel -->
+        <div class="card" id="weeklySlidingCard">
+          <div class="weekly-card-top">
+            <div>
+              <h2 class="card-title" id="weeklySlideTitle">Komplain per area per tipe · minggu</h2>
+              <p class="card-sub" id="weeklySlideSub">Senin–Minggu, per tanggal komplain. Mengikuti filter aktif.</p>
+            </div>
+            <div class="weekly-week-nav">
+              <button type="button" class="weekly-arrow-btn" id="btnWeeklyWeekPrev" onclick="shiftWeeklyTableWeek(-1)" title="Minggu sebelumnya">&lt;</button>
+              <span class="weekly-week-label" id="weeklyWeekDisplayLabel">-</span>
+              <button type="button" class="weekly-arrow-btn" id="btnWeeklyWeekNext" onclick="shiftWeeklyTableWeek(1)" title="Minggu berikutnya">&gt;</button>
+            </div>
+          </div>
+
+          <div class="weekly-slide-bar">
+            <div class="seg-tabs" role="tablist" aria-label="Pilih tabel mingguan">
+              <button type="button" class="seg-tab active" id="weeklyTab0" onclick="goToWeeklySlide(0)">1. Area per Tipe</button>
+              <button type="button" class="seg-tab" id="weeklyTab1" onclick="goToWeeklySlide(1)">2. Per Platform</button>
+              <button type="button" class="seg-tab" id="weeklyTab2" onclick="goToWeeklySlide(2)">3. Per Tipe Komplain</button>
+              <button type="button" class="seg-tab" id="weeklyTab3" onclick="goToWeeklySlide(3)">4. Semua Area</button>
+            </div>
+            <div class="weekly-slide-pager">
+              <button type="button" class="btn btn-sm" id="btnWeeklyTblPrev" onclick="shiftWeeklySlide(-1)">◀ Geser</button>
+              <span class="weekly-slide-count" id="weeklySlideCounter">1 / 4</span>
+              <button type="button" class="btn btn-sm" id="btnWeeklyTblNext" onclick="shiftWeeklySlide(1)">Geser ▶</button>
+            </div>
+          </div>
+
+          <div class="weekly-slider-viewport">
+            <div class="weekly-slider-track" id="weeklySliderTrack">
+              <div class="weekly-slide-pane" id="weeklyPane0">
+                <div class="weekly-table-wrap">
+                  <table class="weekly-table" id="weeklyAreaTypeTable">
+                    <thead id="weeklyAreaTypeHead"></thead>
+                    <tbody id="weeklyAreaTypeBody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="weekly-slide-pane hidden" id="weeklyPane1">
+                <div class="weekly-table-wrap">
+                  <table class="weekly-table" id="weeklyPlatformTable">
+                    <thead>
+                      <tr>
+                        <th>Platform</th>
+                        <th class="num">Komplain minggu ini</th>
+                        <th class="num">Porsi</th>
+                        <th class="num">Minggu lalu</th>
+                        <th class="num">vs minggu lalu</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="weeklyPlatformBody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="weekly-slide-pane hidden" id="weeklyPane2">
+                <div class="weekly-table-wrap">
+                  <table class="weekly-table" id="weeklyCategoryTable">
+                    <thead>
+                      <tr>
+                        <th>Tipe komplain</th>
+                        <th class="num">Komplain minggu ini</th>
+                        <th class="num">Porsi</th>
+                        <th class="num">Minggu lalu</th>
+                        <th class="num">vs minggu lalu</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="weeklyCategoryBody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="weekly-slide-pane hidden" id="weeklyPane3">
+                <div class="weekly-table-wrap">
+                  <table class="weekly-table" id="weeklyAllAreaTable">
+                    <thead>
+                      <tr>
+                        <th>Area</th>
+                        <th class="num">Komplain minggu ini</th>
+                        <th class="num">Porsi</th>
+                        <th class="num">Minggu lalu</th>
+                        <th class="num">vs minggu lalu</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="weeklyAllAreaBody"></tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1591,7 +1740,7 @@ function getWeekMeta(dateStr) {
   const isoYear = tempD.getFullYear();
   const yearStart = new Date(isoYear, 0, 1);
   const weekNo = Math.ceil((((tempD - yearStart) / 86400000) + 1) / 7);
-  const meta = { key: `${isoYear}-W${String(weekNo).padStart(2,'0')}`, weekNo, isoYear, label: `W${weekNo} (${mStr} - ${sStr})` };
+  const meta = { key: `${isoYear}-W${String(weekNo).padStart(2,'0')}`, weekNo, isoYear, mondayYMD: `${monday.getFullYear()}-${String(monday.getMonth()+1).padStart(2,'0')}-${String(monday.getDate()).padStart(2,'0')}`, sundayYMD: `${sunday.getFullYear()}-${String(sunday.getMonth()+1).padStart(2,'0')}-${String(sunday.getDate()).padStart(2,'0')}`, label: `W${weekNo} (${mStr} - ${sStr})` };
   weekMetaCache.set(dateStr, meta);
   return meta;
 }
@@ -2754,6 +2903,8 @@ function resetAllFilters() {
   resetVolumePlatformState('cr');
   const sInput = document.getElementById('summarySearchInput');
   if (sInput) sInput.value = '';
+  const wSel = document.getElementById('summaryWeekFilter');
+  if (wSel) wSel.value = '';
   applyFilters();
   showToast('Filter direset ke Semua Data');
 }
@@ -3778,7 +3929,9 @@ function renderDashboardView(data, prevData) {
   renderTop3Areas(data, sortedAreas, total);
   renderCategoryBreakdown(data, total);
   populateWeekComparisonOptions(data);
+  populateSummaryWeekOptions(data);
   resetAndRenderSummaryTable();
+  initWeeklySlidingTables(data);
 }
 
 function getTop2Outlets(rows, matchFn) {
@@ -4010,7 +4163,27 @@ function renderWeekSurgeAreas(data, prevW, currW, sortBy = 'pct') {
   }).join('');
 }
 
-// Summary Table (Sorted + Paginated)
+// Summary Table (Sorted + Paginated + Week Filter)
+function populateSummaryWeekOptions(data) {
+  const sel = document.getElementById('summaryWeekFilter');
+  if (!sel) return;
+  const prevVal = sel.value;
+  const wMap = new Map();
+  for (let i = 0; i < (data || []).length; i++) {
+    const d = data[i]?.Tanggal;
+    if (!d) continue;
+    const m = getWeekMeta(d);
+    if (!wMap.has(m.key)) wMap.set(m.key, m);
+  }
+  const sorted = Array.from(wMap.values()).sort((a, b) => b.key.localeCompare(a.key));
+  let html = `<option value="">Semua Week (${sorted.length} week)</option>`;
+  sorted.forEach(m => {
+    html += `<option value="${escapeHtml(m.key)}">${escapeHtml(m.label)}</option>`;
+  });
+  sel.innerHTML = html;
+  sel.value = wMap.has(prevVal) ? prevVal : '';
+}
+
 function sortSummaryTable(col) {
   if (summarySortCol === col) summarySortDir = summarySortDir === 'asc' ? 'desc' : 'asc';
   else { summarySortCol = col; summarySortDir = col === 'Count' ? 'desc' : 'asc'; }
@@ -4021,11 +4194,18 @@ function resetAndRenderSummaryTable() { summaryPage = 1; renderSummaryTable(); }
 function changeSummaryPage(delta) { summaryPage = Math.max(1, summaryPage + delta); renderSummaryTable(); }
 
 function renderSummaryTable() {
+  const wKey = document.getElementById('summaryWeekFilter')?.value || '';
   const q = (document.getElementById('summarySearchInput')?.value || '').trim().toLowerCase();
-  const rows = q ? lastFilteredData.filter(r =>
-    r.Tanggal.includes(q) || r.Area.toLowerCase().includes(q) || r.Platform.toLowerCase().includes(q) ||
-    r.Kategori.toLowerCase().includes(q) || r.OutletGW.toLowerCase().includes(q)
-  ) : lastFilteredData.slice();
+  const rows = [];
+  for (let i = 0; i < lastFilteredData.length; i++) {
+    const r = lastFilteredData[i];
+    if (wKey && (!r.Tanggal || getWeekMeta(r.Tanggal).key !== wKey)) continue;
+    if (q && !(
+      r.Tanggal.includes(q) || r.Area.toLowerCase().includes(q) || r.Platform.toLowerCase().includes(q) ||
+      r.Kategori.toLowerCase().includes(q) || r.OutletGW.toLowerCase().includes(q)
+    )) continue;
+    rows.push(r);
+  }
 
   rows.sort((a, b) => {
     const va = a[summarySortCol], vb = b[summarySortCol];
@@ -4038,7 +4218,7 @@ function renderSummaryTable() {
   const start = (summaryPage - 1) * SUMMARY_PAGE_SIZE;
   const slice = rows.slice(start, start + SUMMARY_PAGE_SIZE);
 
-  document.getElementById('summaryTableMeta').textContent = `${rows.length.toLocaleString()} grup terkompresi`;
+  document.getElementById('summaryTableMeta').textContent = `${rows.length.toLocaleString()} grup terkompresi` + (wKey ? ` · ${wKey.replace(/^\d{4}-/, '')}` : '');
   document.getElementById('summaryPagerInfo').textContent = `Halaman ${summaryPage} dari ${totalPages} (${rows.length.toLocaleString()} baris)`;
   document.getElementById('btnPrevPage').disabled = summaryPage <= 1;
   document.getElementById('btnNextPage').disabled = summaryPage >= totalPages;
@@ -4053,10 +4233,338 @@ function renderSummaryTable() {
       <td>${escapeHtml(r.Tanggal)}</td>
       <td>${escapeHtml(r.Platform)}</td>
       <td><strong>${escapeHtml(r.Area)}</strong></td>
-      <td>${escapeHtml(r.Kategori)}</td>
       <td>${escapeHtml(r.OutletGW)}</td>
+      <td>${escapeHtml(r.Kategori)}</td>
       <td class="num"><strong>${Number(r.Count).toLocaleString()}</strong></td>
     </tr>`).join('');
+}
+
+// ============================================================================
+// WEEKLY 4-TABLE SLIDING PANEL (VIEW 1: TREN KOMPLAIN)
+// ============================================================================
+let weeklySlidesWeeks = [];
+let weeklySlidesWeekIdx = 0;
+let weeklyCurrentSlideIdx = 0;
+const WEEKLY_MONTH_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+function fmtYmdShort(ymd, withYear = false) {
+  if (!ymd || ymd.length < 10) return ymd || '-';
+  const [y, m, d] = ymd.split('-');
+  const mon = WEEKLY_MONTH_SHORT[Math.max(0, Math.min(11, Number(m) - 1))] || m;
+  return withYear ? `${d} ${mon} ${y}` : `${d} ${mon}`;
+}
+
+function fmtWeekSpanRange(mondayYMD, sundayYMD) {
+  if (!mondayYMD || !sundayYMD) return '-';
+  const [y1, m1] = mondayYMD.split('-');
+  const [y2, m2] = sundayYMD.split('-');
+  if (y1 === y2 && m1 === m2) return `${mondayYMD.slice(8,10)} – ${fmtYmdShort(sundayYMD, true)}`;
+  if (y1 === y2) return `${fmtYmdShort(mondayYMD, false)} – ${fmtYmdShort(sundayYMD, true)}`;
+  return `${fmtYmdShort(mondayYMD, true)} – ${fmtYmdShort(sundayYMD, true)}`;
+}
+
+function getPrevCalendarWeekKey(mondayYMD) {
+  const [y, m, d] = mondayYMD.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() - 7);
+  const py = dt.getFullYear(), pm = String(dt.getMonth() + 1).padStart(2, '0'), pd = String(dt.getDate()).padStart(2, '0');
+  const pMonYMD = `${py}-${pm}-${pd}`;
+  const sunDt = new Date(dt.valueOf());
+  sunDt.setDate(sunDt.getDate() + 6);
+  const pSunYMD = `${sunDt.getFullYear()}-${String(sunDt.getMonth() + 1).padStart(2, '0')}-${String(sunDt.getDate()).padStart(2, '0')}`;
+  const meta = getWeekMeta(pMonYMD);
+  return { key: meta.key, weekNo: meta.weekNo, mondayYMD: pMonYMD, sundayYMD: pSunYMD };
+}
+
+function getWeeklyStatusBadge(currVal, prevVal) {
+  if (prevVal <= 0 && currVal > 0) return { pctText: 'Baru', pctColor: '#b91c1c', badge: '<span class="badge badge-bad">Baru</span>' };
+  if (prevVal <= 0 && currVal <= 0) return { pctText: '-', pctColor: 'var(--soft)', badge: '<span class="badge badge-neutral">Stabil</span>' };
+  const pct = ((currVal - prevVal) / prevVal) * 100;
+  const sign = pct > 0 ? '+' : '';
+  const pctText = `${sign}${pct.toFixed(1).replace('.', ',')}%`;
+  if (pct >= 25) return { pctText, pctColor: '#dc2626', badge: '<span class="badge badge-bad">Naik tajam</span>' };
+  if (pct > 5) return { pctText, pctColor: '#d97706', badge: '<span class="badge badge-warn">Naik</span>' };
+  if (pct < -5) return { pctText, pctColor: '#16a34a', badge: '<span class="badge badge-ok">Turun</span>' };
+  return { pctText, pctColor: '#475569', badge: '<span class="badge badge-neutral">Stabil</span>' };
+}
+
+function goToWeeklySlide(idx) {
+  weeklyCurrentSlideIdx = Math.max(0, Math.min(3, idx));
+  for (let i = 0; i < 4; i++) {
+    const pane = document.getElementById('weeklyPane' + i);
+    if (pane) pane.classList.toggle('hidden', i !== weeklyCurrentSlideIdx);
+    const t = document.getElementById('weeklyTab' + i);
+    if (t) t.classList.toggle('active', i === weeklyCurrentSlideIdx);
+  }
+  const cntEl = document.getElementById('weeklySlideCounter');
+  if (cntEl) cntEl.textContent = `${weeklyCurrentSlideIdx + 1} / 4`;
+  const bPrev = document.getElementById('btnWeeklyTblPrev');
+  const bNext = document.getElementById('btnWeeklyTblNext');
+  if (bPrev) bPrev.disabled = weeklyCurrentSlideIdx <= 0;
+  if (bNext) bNext.disabled = weeklyCurrentSlideIdx >= 3;
+  updateWeeklySlideHeaderMeta();
+}
+
+function shiftWeeklySlide(delta) {
+  const next = Math.max(0, Math.min(3, weeklyCurrentSlideIdx + delta));
+  if (next === weeklyCurrentSlideIdx) return;
+  goToWeeklySlide(next);
+}
+
+function shiftWeeklyTableWeek(delta) {
+  if (!weeklySlidesWeeks.length) return;
+  const next = Math.max(0, Math.min(weeklySlidesWeeks.length - 1, weeklySlidesWeekIdx + delta));
+  if (next === weeklySlidesWeekIdx) return;
+  weeklySlidesWeekIdx = next;
+  renderWeeklySlidingTables();
+}
+
+function initWeeklySlidingTables(data) {
+  const prevKey = weeklySlidesWeeks[weeklySlidesWeekIdx]?.key || '';
+  const wMap = new Map();
+  for (let i = 0; i < (data || []).length; i++) {
+    const d = data[i]?.Tanggal;
+    if (!d) continue;
+    const m = getWeekMeta(d);
+    if (!wMap.has(m.key)) wMap.set(m.key, { key: m.key, weekNo: m.weekNo, mondayYMD: m.mondayYMD, sundayYMD: m.sundayYMD, days: new Set() });
+    wMap.get(m.key).days.add(d);
+  }
+  weeklySlidesWeeks = Array.from(wMap.values()).sort((a, b) => a.key.localeCompare(b.key));
+  if (!weeklySlidesWeeks.length) {
+    weeklySlidesWeekIdx = 0;
+  } else if (prevKey) {
+    const found = weeklySlidesWeeks.findIndex(w => w.key === prevKey);
+    weeklySlidesWeekIdx = found >= 0 ? found : (weeklySlidesWeeks.length - 1);
+  } else {
+    weeklySlidesWeekIdx = weeklySlidesWeeks.length - 1;
+  }
+  goToWeeklySlide(weeklyCurrentSlideIdx);
+  renderWeeklySlidingTables();
+}
+
+let weeklyHeaderMetaCache = { prevRange: '-', incomplete: false };
+
+function updateWeeklySlideHeaderMeta() {
+  const titleEl = document.getElementById('weeklySlideTitle');
+  const subEl = document.getElementById('weeklySlideSub');
+  if (!titleEl || !subEl) return;
+  const titles = [
+    'Komplain per area per tipe · minggu',
+    'Performa per platform · minggu',
+    'Performa per tipe komplain · minggu',
+    'Semua area · minggu'
+  ];
+  titleEl.textContent = titles[weeklyCurrentSlideIdx] || titles[0];
+  const incNote = weeklyHeaderMetaCache.incomplete ? ' * minggu belum lengkap.' : '';
+  if (weeklyCurrentSlideIdx === 0) {
+    subEl.textContent = `Senin–Minggu, per tanggal komplain. Mengikuti filter platform dan area. Dibandingkan minggu sebelumnya (${weeklyHeaderMetaCache.prevRange}).${incNote}`;
+  } else {
+    subEl.textContent = `Senin–Minggu · Minggu lalu: ${weeklyHeaderMetaCache.prevRange}. Mengikuti filter platform, area dan kategori.${incNote}`;
+  }
+}
+
+function renderWeeklySlidingTables() {
+  const lblEl = document.getElementById('weeklyWeekDisplayLabel');
+  const prevBtn = document.getElementById('btnWeeklyWeekPrev');
+  const nextBtn = document.getElementById('btnWeeklyWeekNext');
+
+  if (!weeklySlidesWeeks.length) {
+    if (lblEl) lblEl.textContent = 'Tidak ada data';
+    if (prevBtn) prevBtn.disabled = true;
+    if (nextBtn) nextBtn.disabled = true;
+    weeklyHeaderMetaCache = { prevRange: '-', incomplete: false };
+    updateWeeklySlideHeaderMeta();
+    const emptyMsg = '<tr><td colspan="10" style="text-align:center;color:var(--soft);padding:20px">Belum ada data pada filter ini.</td></tr>';
+    ['weeklyAreaTypeHead','weeklyAreaTypeBody','weeklyPlatformBody','weeklyCategoryBody','weeklyAllAreaBody'].forEach((id, idx) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = idx === 0 ? '' : emptyMsg;
+    });
+    return;
+  }
+
+  const curW = weeklySlidesWeeks[weeklySlidesWeekIdx];
+  const prevW = getPrevCalendarWeekKey(curW.mondayYMD);
+  // Cek kelengkapan 7 hari minggu terpilih pada globalData (bila tersedia)
+  const gDays = new Set();
+  for (let i = 0; i < globalData.length; i++) {
+    const d = globalData[i]?.Tanggal;
+    if (d && getWeekMeta(d).key === curW.key) gDays.add(d);
+  }
+  const isIncomplete = (gDays.size > 0 ? gDays.size : curW.days.size) < 7;
+  const curRange = fmtWeekSpanRange(curW.mondayYMD, curW.sundayYMD);
+  const prevRange = fmtWeekSpanRange(prevW.mondayYMD, prevW.sundayYMD);
+  weeklyHeaderMetaCache = { prevRange, incomplete: isIncomplete };
+
+  if (lblEl) lblEl.textContent = `W${curW.weekNo} · ${curRange}${isIncomplete ? ' *' : ''}`;
+  if (prevBtn) prevBtn.disabled = weeklySlidesWeekIdx <= 0;
+  if (nextBtn) nextBtn.disabled = weeklySlidesWeekIdx >= weeklySlidesWeeks.length - 1;
+  updateWeeklySlideHeaderMeta();
+
+  const pSet = getSelectedSet('Platform');
+  const aSet = getSelectedSet('Area');
+  const cSet = getSelectedSet('Category');
+
+  // Agregasi dalam 1 pass atas globalData untuk minggu ini & minggu lalu (tidak terpotong filter tanggal atas untuk W_prev agar WoW selalu akurat)
+  const areaTypeCur = new Map();
+  const areaTypePrevTotals = new Map();
+  const typeTotalsForOrder = new Map();
+
+  const platCur = new Map(), platPrev = new Map();
+  const katCur = new Map(), katPrev = new Map();
+  const areaCur = new Map(), areaPrev = new Map();
+  let platCurSum = 0, katCurSum = 0, areaCurSum = 0;
+
+  for (let i = 0; i < globalData.length; i++) {
+    const r = globalData[i];
+    if (!r.Tanggal) continue;
+    const wk = getWeekMeta(r.Tanggal).key;
+    if (wk !== curW.key && wk !== prevW.key) continue;
+
+    const plat = normalizePlatformName(r.Platform, 'Unknown Platform');
+    const area = cleanBlankText(r.Area) || 'Unknown Area';
+    const kat = normalizeKategoriName(r.Kategori, 'Lainnya 其他');
+    if (pSet && !pSet.has(plat)) continue;
+    if (aSet && !aSet.has(area)) continue;
+
+    const cnt = Number(r.Count) || 0;
+    const hasArea = !isEmptyOrDummyArea(area);
+
+    // Tabel 1: mengikuti filter platform & area
+    if (hasArea) {
+      if (wk === curW.key) {
+        if (!areaTypeCur.has(area)) areaTypeCur.set(area, new Map());
+        const m = areaTypeCur.get(area);
+        m.set(kat, (m.get(kat) || 0) + cnt);
+        typeTotalsForOrder.set(kat, (typeTotalsForOrder.get(kat) || 0) + cnt);
+      } else {
+        areaTypePrevTotals.set(area, (areaTypePrevTotals.get(area) || 0) + cnt);
+      }
+    }
+
+    // Tabel 2, 3, 4: mengikuti filter platform, area & kategori
+    if (cSet && !cSet.has(kat)) continue;
+    if (wk === curW.key) {
+      platCur.set(plat, (platCur.get(plat) || 0) + cnt);
+      platCurSum += cnt;
+      katCur.set(kat, (katCur.get(kat) || 0) + cnt);
+      katCurSum += cnt;
+      if (hasArea) {
+        areaCur.set(area, (areaCur.get(area) || 0) + cnt);
+        areaCurSum += cnt;
+      }
+    } else {
+      platPrev.set(plat, (platPrev.get(plat) || 0) + cnt);
+      katPrev.set(kat, (katPrev.get(kat) || 0) + cnt);
+      if (hasArea) {
+        areaPrev.set(area, (areaPrev.get(area) || 0) + cnt);
+      }
+    }
+  }
+
+  // --- Render Tabel 1: Komplain per area per tipe ---
+  const types = Array.from(typeTotalsForOrder.entries()).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const areaRows1 = [];
+  let maxCellVal = 1;
+  areaTypeCur.forEach((m, area) => {
+    let rowTot = 0;
+    m.forEach(v => { rowTot += v; if (v > maxCellVal) maxCellVal = v; });
+    areaRows1.push({ area, map: m, total: rowTot, prevTotal: areaTypePrevTotals.get(area) || 0 });
+  });
+  areaRows1.sort((a, b) => b.total - a.total);
+
+  const t1Head = document.getElementById('weeklyAreaTypeHead');
+  const t1Body = document.getElementById('weeklyAreaTypeBody');
+  if (t1Head && t1Body) {
+    if (!areaRows1.length || !types.length) {
+      t1Head.innerHTML = '';
+      t1Body.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--soft);padding:20px">Belum ada data pada minggu W${curW.weekNo}.</td></tr>`;
+    } else {
+      t1Head.innerHTML = `<tr><th class="weekly-sticky-col">Area</th>` +
+        types.map(t => `<th class="num" style="min-width:92px">${escapeHtml(t)}</th>`).join('') +
+        `<th class="num" style="min-width:74px">Total</th><th class="num" style="min-width:94px">vs minggu lalu</th></tr>`;
+
+      const colSums = new Map();
+      let grandCur = 0, grandPrev = 0;
+      areaRows1.forEach(r => {
+        grandCur += r.total;
+        grandPrev += r.prevTotal;
+        types.forEach(t => colSums.set(t, (colSums.get(t) || 0) + (r.map.get(t) || 0)));
+      });
+      // Tambahkan juga prevTotal area yang hanya muncul di minggu lalu ke grandPrev
+      areaTypePrevTotals.forEach((pv, ar) => { if (!areaTypeCur.has(ar)) grandPrev += pv; });
+
+      const rowsHtml = areaRows1.map(r => {
+        const st = getWeeklyStatusBadge(r.total, r.prevTotal);
+        const cells = types.map(t => {
+          const val = r.map.get(t) || 0;
+          const alpha = val > 0 ? Math.min(0.32, 0.04 + (val / maxCellVal) * 0.28) : 0;
+          const bgStyle = val > 0 ? `background:rgba(15,98,55,${alpha.toFixed(3)});` : 'color:#94a3b8;';
+          return `<td class="num" style="${bgStyle}">${val > 0 ? val.toLocaleString() : '0'}</td>`;
+        }).join('');
+        return `<tr>
+          <td class="weekly-sticky-col"><strong>${escapeHtml(r.area)}</strong></td>
+          ${cells}
+          <td class="num"><strong>${r.total.toLocaleString()}</strong></td>
+          <td class="num" style="font-weight:700;color:${st.pctColor}">${st.pctText}</td>
+        </tr>`;
+      }).join('');
+
+      const gSt = getWeeklyStatusBadge(grandCur, grandPrev);
+      const totalRowHtml = `<tr class="weekly-total-row">
+        <td class="weekly-sticky-col">Total</td>
+        ${types.map(t => `<td class="num">${(colSums.get(t) || 0).toLocaleString()}</td>`).join('')}
+        <td class="num">${grandCur.toLocaleString()}</td>
+        <td class="num" style="color:${gSt.pctColor}">${gSt.pctText}</td>
+      </tr>`;
+      t1Body.innerHTML = rowsHtml + totalRowHtml;
+    }
+  }
+
+  // --- Helper Render Tabel 2, 3, 4 ---
+  const renderBreakdownRows = (tbodyId, curMap, prevMap, curSum, emptyLabel) => {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+    const keys = new Set([...curMap.keys(), ...prevMap.keys()]);
+    const list = [];
+    keys.forEach(k => {
+      const c = curMap.get(k) || 0, p = prevMap.get(k) || 0;
+      if (c === 0 && p === 0) return;
+      list.push({ name: k, cur: c, prev: p });
+    });
+    list.sort((a, b) => b.cur - a.cur || b.prev - a.prev);
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--soft);padding:20px">${emptyLabel}</td></tr>`;
+      return;
+    }
+    let prevSum = 0;
+    list.forEach(it => { prevSum += it.prev; });
+    const rowsHtml = list.map(it => {
+      const porsi = curSum > 0 ? ((it.cur / curSum) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
+      const st = getWeeklyStatusBadge(it.cur, it.prev);
+      return `<tr>
+        <td><strong>${escapeHtml(it.name)}</strong></td>
+        <td class="num"><strong>${it.cur.toLocaleString()}</strong></td>
+        <td class="num">${porsi}</td>
+        <td class="num">${it.prev.toLocaleString()}</td>
+        <td class="num" style="font-weight:700;color:${st.pctColor}">${st.pctText}</td>
+        <td>${st.badge}</td>
+      </tr>`;
+    }).join('');
+    const totSt = getWeeklyStatusBadge(curSum, prevSum);
+    const totalHtml = `<tr class="weekly-total-row">
+      <td>Total</td>
+      <td class="num">${curSum.toLocaleString()}</td>
+      <td class="num">${curSum > 0 ? '100,0%' : '0,0%'}</td>
+      <td class="num">${prevSum.toLocaleString()}</td>
+      <td class="num" style="color:${totSt.pctColor}">${totSt.pctText}</td>
+      <td>${totSt.badge}</td>
+    </tr>`;
+    tbody.innerHTML = rowsHtml + totalHtml;
+  };
+
+  renderBreakdownRows('weeklyPlatformBody', platCur, platPrev, platCurSum, `Belum ada data platform pada W${curW.weekNo}.`);
+  renderBreakdownRows('weeklyCategoryBody', katCur, katPrev, katCurSum, `Belum ada data tipe komplain pada W${curW.weekNo}.`);
+  renderBreakdownRows('weeklyAllAreaBody', areaCur, areaPrev, areaCurSum, `Belum ada data area pada W${curW.weekNo}.`);
 }
 
 // ============================================================================
@@ -6774,6 +7282,7 @@ function exportFilteredReportCsv() {
 }
 
 async function copyDashboardImage() {
+  const target = document.getElementById('dashboardCaptureArea');
   try {
     if (!window.html2canvas) {
       showToast('Memuat modul screenshot...');
@@ -6789,12 +7298,34 @@ async function copyDashboardImage() {
         html2canvasLoaderPromise.then(res).catch(rej);
       });
     }
-    const target = document.getElementById('dashboardCaptureArea');
-    const canvas = await window.html2canvas(target, { scale: 1.5, backgroundColor: '#126437' });
+    if (!target) return;
+    const capTitle = document.getElementById('captureHeaderTitle');
+    const capSub = document.getElementById('captureHeaderSubtitle');
+    const capUpd = document.getElementById('captureHeaderLastUpdate');
+    const capTime = document.getElementById('captureHeaderSnapshotTime');
+    if (capTitle) capTitle.textContent = document.getElementById('pageTitle')?.textContent || 'Dashboard Performance E-Commerce J&T Cargo';
+    if (capSub) capSub.textContent = document.getElementById('pageSubtitle')?.textContent || '';
+    if (capUpd) capUpd.textContent = document.getElementById('topLastUpdateText')?.textContent || 'Last update: -';
+    if (capTime) {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      capTime.textContent = `Disalin: ${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+    target.classList.add('capturing-dashboard');
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const canvas = await window.html2canvas(target, {
+      scale: 1.5,
+      backgroundColor: '#126437',
+      scrollX: 0,
+      scrollY: 0,
+      windowWidth: target.scrollWidth,
+      windowHeight: target.scrollHeight
+    });
+    target.classList.remove('capturing-dashboard');
     canvas.toBlob(async (blob) => {
       try {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        showToast('Gambar dashboard tersalin ke clipboard!');
+        showToast('Gambar dashboard (lengkap dengan judul) tersalin ke clipboard!');
       } catch {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob); a.download = `Dashboard_${new Date().toISOString().slice(0,10)}.png`; a.click();
@@ -6802,6 +7333,7 @@ async function copyDashboardImage() {
       }
     });
   } catch {
+    if (target) target.classList.remove('capturing-dashboard');
     showToast('Mode offline: gunakan Print (Ctrl+P) atau screenshot browser.');
   }
 }
