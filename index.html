@@ -1356,6 +1356,19 @@ let currentCrTrendMode = 'monthly';
 let currentPrTrendMode = 'monthly';
 let currentActiveView = 'dashboard';
 let isAdminMode = false;
+let pendingViewRenders = { efficiency: false, complaintRate: false, penaltyRate: false, hqInsight: false };
+let pendingPenaltyApply = false;
+let activeTrendInputCache = { data: [], prev: [] };
+let activeEffInputCache = { data: [], prev: [] };
+let activeCrInputCache = null;
+let activePenInputCache = null;
+
+function yieldToMainThread() {
+  return new Promise(resolve => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(resolve, 0));
+    else setTimeout(resolve, 0);
+  });
+}
 
 let summarySortCol = 'Count';
 let summarySortDir = 'desc';
@@ -1653,6 +1666,10 @@ function switchView(view) {
     document.getElementById('pageSubtitle').textContent = '电商投诉监控看板 • Ringkasan volume komplain, kategori, area dominan, & lonjakan mingguan / 投诉量、类型、代理区与周环比分析';
     filterBar.classList.remove('hidden');
     penFilterBar.classList.add('hidden');
+    if (pendingViewRenders.dashboard) {
+      pendingViewRenders.dashboard = false;
+      renderDashboardView(activeTrendInputCache.data, activeTrendInputCache.prev);
+    }
   } else if (view === 'efficiency') {
     document.getElementById('viewEfficiency').classList.remove('hidden');
     document.getElementById('navEfficiency').classList.add('active');
@@ -1660,6 +1677,10 @@ function switchView(view) {
     document.getElementById('pageSubtitle').textContent = '处理效率监控 • Monitoring efektivitas penanganan komplain (Target ≥ 75%) / 投诉处理达成率监控';
     filterBar.classList.remove('hidden');
     penFilterBar.classList.add('hidden');
+    if (pendingViewRenders.efficiency) {
+      pendingViewRenders.efficiency = false;
+      renderEfficiencyView(activeEffInputCache.data, activeEffInputCache.prev);
+    }
   } else if (view === 'complaintRate') {
     document.getElementById('viewComplaintRate').classList.remove('hidden');
     document.getElementById('navComplaintRate').classList.add('active');
@@ -1667,6 +1688,11 @@ function switchView(view) {
     document.getElementById('pageSubtitle').textContent = '万票投诉率 • Perbandingan total komplain terhadap total tiket ditangani (Tab 4 Volume_Data) per Area & Platform';
     filterBar.classList.remove('hidden');
     penFilterBar.classList.add('hidden');
+    if (pendingViewRenders.complaintRate && activeCrInputCache) {
+      pendingViewRenders.complaintRate = false;
+      const c = activeCrInputCache;
+      renderComplaintRateView(c.data, c.prev, c.sDate, c.eDate, c.pSet, c.aSet, c.prevStart, c.prevEnd);
+    }
   } else if (view === 'penaltyRate') {
     document.getElementById('viewPenaltyRate').classList.remove('hidden');
     document.getElementById('navPenaltyRate').classList.add('active');
@@ -1674,6 +1700,14 @@ function switchView(view) {
     document.getElementById('pageSubtitle').textContent = '万票罚款率 • Pembagian pembebanan & nominal denda per 10.000 tiket ditangani (Filter Tab 3 + Volume Tab 4)';
     filterBar.classList.add('hidden');
     penFilterBar.classList.remove('hidden');
+    if (pendingPenaltyApply) {
+      pendingPenaltyApply = false;
+      applyPenaltyFilters();
+    } else if (pendingViewRenders.penaltyRate && activePenInputCache) {
+      pendingViewRenders.penaltyRate = false;
+      const p = activePenInputCache;
+      renderPenaltyRateView(p.data, p.prev, p.sDate, p.eDate, p.pSet, p.aSet, p.prevStart, p.prevEnd, p.activePeriode);
+    }
   } else if (view === 'hqInsight') {
     document.getElementById('viewHqInsight').classList.remove('hidden');
     document.getElementById('navHqInsight').classList.add('active');
@@ -1703,16 +1737,18 @@ function openIDB() {
   });
 }
 
-async function saveStateToIDB(stateObj) {
-  try {
-    const db = await openIDB();
-    await new Promise((res, rej) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put(stateObj, IDB_KEY);
-      tx.oncomplete = () => res();
-      tx.onerror = () => rej(tx.error);
-    });
-  } catch (err) { console.warn('IDB save skip:', err); }
+function saveStateToIDB(stateObj) {
+  return openIDB().then((db) => new Promise((res, rej) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(stateObj, IDB_KEY);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  })).catch((err) => { console.warn('IDB save skip:', err); });
+}
+
+function saveRawStateToIDB(rawSnapshot) {
+  if (!rawSnapshot) return Promise.resolve();
+  return saveStateToIDB({ __packedV5: true, raw: rawSnapshot, exportedAt: rawSnapshot.exportedAt || lastDataUpdatedAt || '' });
 }
 
 async function loadStateFromIDB() {
@@ -1727,16 +1763,92 @@ async function loadStateFromIDB() {
   } catch { return null; }
 }
 
-async function clearIDB() {
-  try {
-    const db = await openIDB();
-    await new Promise((res) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).clear();
-      tx.oncomplete = () => res();
-      tx.onerror = () => res();
-    });
-  } catch {}
+function clearIDB() {
+  return openIDB().then((db) => new Promise((res) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).clear();
+    tx.oncomplete = () => res();
+    tx.onerror = () => res();
+  })).catch(() => {});
+}
+
+async function unpackSnapshotJsonAsync(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  if ((raw.v === 3 || raw.v === 5) && Array.isArray(raw.dict)) {
+    const d = raw.dict;
+    const normPlat = d.map(x => normalizePlatformName(x, 'Unknown Platform'));
+    const normEffPlat = d.map(x => normalizePlatformName(x, 'Semua Platform'));
+    const normVolPlat = d.map(x => normalizePlatformName(x, 'Paket E-commerce 电商件'));
+    const normKat = d.map(x => normalizeKategoriName(x, 'Lainnya 其他'));
+    const normArea = d.map(x => x || 'Unknown Area');
+    const normOutlet = d.map(x => x || 'Unknown');
+    const CHUNK = 45000;
+
+    const rawT = raw.t || [];
+    const tRows = new Array(rawT.length);
+    for (let i = 0; i < rawT.length; i++) {
+      const a = rawT[i];
+      tRows[i] = {
+        Tanggal: a[0], Platform: normPlat[a[1]] || 'Unknown Platform', Area: normArea[a[2]] || 'Unknown Area',
+        Kategori: normKat[a[3]] || 'Lainnya 其他', OutletGW: normOutlet[a[4]] || 'Unknown', Count: +a[5] || 0
+      };
+      if ((i & 32767) === 32767) await yieldToMainThread();
+    }
+    await yieldToMainThread();
+
+    const rawE = raw.e || [];
+    const eRows = new Array(rawE.length);
+    for (let i = 0; i < rawE.length; i++) {
+      const a = rawE[i];
+      const cnt = +a[5] || 0, yes = +a[6] || 0, no = +a[7] || 0;
+      eRows[i] = {
+        Tanggal: a[0], Platform: normEffPlat[a[1]] || 'Semua Platform', Area: normArea[a[2]] || 'Unknown Area',
+        Kategori: normKat[a[3]] || 'Lainnya 其他', OutletGW: normOutlet[a[4]] || 'Unknown',
+        Count: cnt, YesCount: yes, NoCount: no,
+        EfisiensiStatus: yes > 0 && no === 0 ? 'Yes' : (no > 0 && yes === 0 ? 'No' : 'Mixed')
+      };
+      if ((i & 32767) === 32767) await yieldToMainThread();
+    }
+    await yieldToMainThread();
+
+    const rawP = raw.p || [];
+    const pRows = new Array(rawP.length);
+    for (let i = 0; i < rawP.length; i++) {
+      const a = rawP[i];
+      const tgl = a[0] || '';
+      const rawPer = (a.length > 7 && a[7] !== null && a[7] !== undefined && String(a[7]).trim() !== '') ? String(a[7]).trim() : '';
+      const fallbackPer = (tgl.length >= 7 && /^\d{4}-\d{2}/.test(tgl)) ? String(Number(tgl.slice(5, 7))) : '';
+      pRows[i] = {
+        Tanggal: tgl, Area: normArea[a[1]] || 'Unknown Area', PenanggungJawab: normOutlet[a[2]] || 'Unknown',
+        Level1: d[a[3]] || 'Lainnya 其他', Platform: normPlat[a[4]] || 'Unknown Platform',
+        Pembagian: +a[5] || 0, Nominal: +a[6] || 0,
+        Periode: rawPer || fallbackPer
+      };
+      if (i > 0 && (i % CHUNK) === 0) await yieldToMainThread();
+    }
+    await yieldToMainThread();
+
+    const rawVol = raw.vol || [];
+    const volRows = new Array(rawVol.length);
+    for (let i = 0; i < rawVol.length; i++) {
+      const a = rawVol[i];
+      volRows[i] = {
+        Tanggal: a[0], Area: normArea[a[1]] || 'Unknown Area',
+        Platform: normVolPlat[a[2]] || 'Paket E-commerce 电商件',
+        Volume: +a[3] || 0
+      };
+    }
+
+    return {
+      trendRows: tRows, effRows: eRows, penaltyRows: pRows, volumeRows: volRows, monthlyMeta: raw.m || {},
+      trendSheetName: (raw.s && raw.s.t) || 'Trend_Data',
+      effSheetName: (raw.s && raw.s.e) || 'Efficiency_Data',
+      penaltySheetName: (raw.s && raw.s.p) || 'Penalty_Data',
+      volumeSheetName: (raw.s && raw.s.vol) || 'Volume_Data',
+      exportedAt: raw.exportedAt || ''
+    };
+  }
+  return unpackSnapshotJson(raw);
 }
 
 function unpackSnapshotJson(raw) {
@@ -2043,9 +2155,9 @@ async function checkServerJsonUpdate(manual = false, forcePull = false) {
     if (syncEl) syncEl.textContent = globalData.length ? 'Cache Lokal' : 'Belum Ada Data';
     return false;
   }
-  const unpacked = unpackSnapshotJson(raw);
+  const unpacked = await unpackSnapshotJsonAsync(raw);
   if (!unpacked) return false;
-  const localTs = lastDataUpdatedAt || (await loadStateFromIDB())?.exportedAt || '';
+  const localTs = lastDataUpdatedAt || '';
   const hasNewerTimestamp = !localTs || !unpacked.exportedAt || unpacked.exportedAt > localTs;
   if (manual || hasNewerTimestamp || globalData.length === 0) {
     globalData = unpacked.trendRows;
@@ -2059,13 +2171,18 @@ async function checkServerJsonUpdate(manual = false, forcePull = false) {
     volumeSheetNameUsed = unpacked.volumeSheetName || '';
     lastDataUpdatedAt = unpacked.exportedAt || new Date().toISOString();
     rebuildMonthlyMetaFromData();
-    await saveStateToIDB({
-      trendRows: globalData, effRows: efficiencySheetData, penaltyRows: penaltySheetData, volumeRows: volumeSheetData, monthlyMeta,
-      trendSheetName: trendSheetNameUsed, effSheetName: efficiencySheetNameUsed,
-      penaltySheetName: penaltySheetNameUsed, volumeSheetName: volumeSheetNameUsed,
-      exportedAt: lastDataUpdatedAt
-    });
-    refreshAllUI();
+    // Simpan snapshot terkompresi v5 di background agar tidak menahan render & klik user
+    if (raw && (raw.v === 3 || raw.v === 5) && Array.isArray(raw.dict)) {
+      saveRawStateToIDB(raw);
+    } else {
+      saveStateToIDB({
+        trendRows: globalData, effRows: efficiencySheetData, penaltyRows: penaltySheetData, volumeRows: volumeSheetData, monthlyMeta,
+        trendSheetName: trendSheetNameUsed, effSheetName: efficiencySheetNameUsed,
+        penaltySheetName: penaltySheetNameUsed, volumeSheetName: volumeSheetNameUsed,
+        exportedAt: lastDataUpdatedAt
+      });
+    }
+    await refreshAllUIAsync();
     if (syncEl) syncEl.textContent = sourceLabel === 'Supabase' ? 'Sync Supabase OK' : 'Sync Server OK';
     if (sourceLabel === 'Supabase') {
       updateSupabaseUiStatus(`Data sinkron dari Supabase (${globalData.length.toLocaleString()} grup tren).`, 'ok');
@@ -2342,7 +2459,7 @@ async function fetchSupabaseSnapshot(metadataOnly = false, forceDownload = false
 
   // Cek timestamp dulu sebelum mengunduh seluruh chunk agar HP / user lain tidak berat saat data sudah terbaru
   // Gunakan lastDataUpdatedAt || IDB; kalau forceDownload=true (klik Cek Update Server manual), tetap cek ulang data Supabase
-  const idbTs = (await loadStateFromIDB())?.exportedAt || '';
+  const idbTs = lastDataUpdatedAt ? '' : ((await loadStateFromIDB())?.exportedAt || '');
   const localTs = lastDataUpdatedAt || idbTs || '';
   if (!forceDownload && localTs && exportedAt && exportedAt <= localTs && globalData.length > 0) {
     return { alreadyLatest: true, updatedAt: exportedAt };
@@ -2359,7 +2476,7 @@ async function fetchSupabaseSnapshot(metadataOnly = false, forceDownload = false
     const pAll = [];
     const volAll = [];
     const total = raw.partIds.length;
-    const BATCH = 6;
+    const BATCH = 12;
     for (let i = 0; i < total; i += BATCH) {
       const batchIds = raw.partIds.slice(i, i + BATCH);
       if (syncEl) syncEl.textContent = `Unduh ${Math.min(i + BATCH, total)}/${total}...`;
@@ -2377,6 +2494,7 @@ async function fetchSupabaseSnapshot(metadataOnly = false, forceDownload = false
         if (Array.isArray(part.p)) for (let k = 0; k < part.p.length; k++) pAll.push(part.p[k]);
         if (Array.isArray(part.vol)) for (let k = 0; k < part.vol.length; k++) volAll.push(part.vol[k]);
       }
+      await yieldToMainThread();
     }
     return {
       raw: {
@@ -2664,8 +2782,29 @@ function applyFilters() {
   const prevEff = (prevStart || prevEnd) ? filterRows(effBase, prevStart, prevEnd, pSet, aSet, cSet, !effIsFallback) : [];
 
   renderDashboardView(lastFilteredData, prevTrend);
-  renderEfficiencyView(lastFilteredEffData, prevEff);
-  renderComplaintRateView(lastFilteredData, prevTrend, sDate, eDate, pSet, aSet, prevStart, prevEnd);
+  activeTrendInputCache = { data: lastFilteredData, prev: prevTrend };
+  activeEffInputCache = { data: lastFilteredEffData, prev: prevEff };
+  activeCrInputCache = { data: lastFilteredData, prev: prevTrend, sDate, eDate, pSet, aSet, prevStart, prevEnd };
+
+  if (currentActiveView === 'dashboard') {
+    pendingViewRenders.dashboard = false;
+    pendingViewRenders.efficiency = true;
+    pendingViewRenders.complaintRate = true;
+  } else if (currentActiveView === 'efficiency') {
+    pendingViewRenders.efficiency = false;
+    pendingViewRenders.dashboard = true;
+    pendingViewRenders.complaintRate = true;
+    renderEfficiencyView(lastFilteredEffData, prevEff);
+  } else if (currentActiveView === 'complaintRate') {
+    pendingViewRenders.complaintRate = false;
+    pendingViewRenders.dashboard = true;
+    pendingViewRenders.efficiency = true;
+    renderComplaintRateView(lastFilteredData, prevTrend, sDate, eDate, pSet, aSet, prevStart, prevEnd);
+  } else {
+    pendingViewRenders.dashboard = true;
+    pendingViewRenders.efficiency = true;
+    pendingViewRenders.complaintRate = true;
+  }
 }
 
 // ============================================================================
@@ -3121,6 +3260,8 @@ function applyPenaltyFilters() {
       prevEnd = win.prevEnd;
       lastFilteredPenData = filterPenaltyRows(penaltySheetData, '', '', pSet, aSet, pjSet, l1Set, activePer);
       const prevPen = win.prevPer ? filterPenaltyRows(penaltySheetData, '', '', pSet, aSet, pjSet, l1Set, win.prevPer) : [];
+      activePenInputCache = { data: lastFilteredPenData, prev: prevPen, sDate, eDate, pSet, aSet, prevStart, prevEnd, activePeriode: activePer };
+      pendingViewRenders.penaltyRate = false;
       renderPenaltyRateView(lastFilteredPenData, prevPen, sDate, eDate, pSet, aSet, prevStart, prevEnd, activePer);
       return;
     }
@@ -3129,6 +3270,8 @@ function applyPenaltyFilters() {
     prevStart = rng.prevStart;
     prevEnd = rng.prevEnd;
     const prevPen = (prevStart || prevEnd) ? filterPenaltyRows(penaltySheetData, prevStart, prevEnd, pSet, aSet, pjSet, l1Set) : [];
+    activePenInputCache = { data: lastFilteredPenData, prev: prevPen, sDate: '', eDate: '', pSet, aSet, prevStart, prevEnd, activePeriode: '' };
+    pendingViewRenders.penaltyRate = false;
     renderPenaltyRateView(lastFilteredPenData, prevPen, '', '', pSet, aSet, prevStart, prevEnd, '');
     return;
   }
@@ -3140,6 +3283,8 @@ function applyPenaltyFilters() {
   prevStart = rng.prevStart;
   prevEnd = rng.prevEnd;
   const prevPen = (prevStart || prevEnd) ? filterPenaltyRows(penaltySheetData, prevStart, prevEnd, pSet, aSet, pjSet, l1Set) : [];
+  activePenInputCache = { data: lastFilteredPenData, prev: prevPen, sDate, eDate, pSet, aSet, prevStart, prevEnd, activePeriode: '' };
+  pendingViewRenders.penaltyRate = false;
   renderPenaltyRateView(lastFilteredPenData, prevPen, sDate, eDate, pSet, aSet, prevStart, prevEnd, '');
 }
 
@@ -6664,7 +6809,7 @@ async function copyDashboardImage() {
 // ============================================================================
 // UI REFRESH & BOOTSTRAP
 // ============================================================================
-function refreshAllUI() {
+function updateTopStatusLabels() {
   const dot = document.getElementById('dbDot');
   const statusEl = document.getElementById('dbStatusText');
   const totalGroups = globalData.length + efficiencySheetData.length;
@@ -6694,14 +6839,53 @@ function refreshAllUI() {
     }
   }
   updateLastUpdateDisplays();
+}
+
+async function refreshAllUIAsync() {
+  updateTopStatusLabels();
+  populateDropdowns();
+  populateMonthOptions();
+  await yieldToMainThread();
+  populatePenaltyDropdowns();
+  populatePenMonthOptions();
+  populateVolumePlatformDropdowns();
+  await yieldToMainThread();
+  if (currentActiveView === 'penaltyRate') {
+    pendingPenaltyApply = false;
+    applyPenaltyFilters();
+    pendingViewRenders.dashboard = true;
+    pendingViewRenders.efficiency = true;
+    pendingViewRenders.complaintRate = true;
+    activeTrendInputCache = { data: globalData, prev: [] };
+    activeEffInputCache = { data: efficiencySheetData.length ? efficiencySheetData : globalData, prev: [] };
+  } else {
+    applyFilters();
+    pendingPenaltyApply = true;
+    if (currentActiveView === 'hqInsight') {
+      await yieldToMainThread();
+      renderHqInsightView();
+    }
+  }
+}
+
+function refreshAllUI() {
+  updateTopStatusLabels();
   populateDropdowns();
   populateMonthOptions();
   populatePenaltyDropdowns();
   populatePenMonthOptions();
   populateVolumePlatformDropdowns();
-  applyFilters();
-  applyPenaltyFilters();
-  if (currentActiveView === 'hqInsight') renderHqInsightView();
+  if (currentActiveView === 'penaltyRate') {
+    pendingPenaltyApply = false;
+    applyPenaltyFilters();
+    pendingViewRenders.dashboard = true;
+    pendingViewRenders.efficiency = true;
+    pendingViewRenders.complaintRate = true;
+  } else {
+    applyFilters();
+    pendingPenaltyApply = true;
+    if (currentActiveView === 'hqInsight') renderHqInsightView();
+  }
 }
 
 (function setupDragAndDrop() {
@@ -6721,27 +6905,45 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (chk) chk.checked = localStorage.getItem(SKIP_BLANK_OUTLET_PREF_KEY) === '1';
   } catch {}
 
+  await loadExternalSupabaseConfigFile();
+  updateSupabaseUiStatus();
+
   const cached = await loadStateFromIDB();
   if (cached) {
-    globalData = cached.trendRows || [];
-    efficiencySheetData = cached.effRows || [];
-    penaltySheetData = cached.penaltyRows || [];
-    volumeSheetData = cached.volumeRows || [];
-    monthlyMeta = cached.monthlyMeta || {};
-    trendSheetNameUsed = cached.trendSheetName || '';
-    efficiencySheetNameUsed = cached.effSheetName || '';
-    penaltySheetNameUsed = cached.penaltySheetName || '';
-    volumeSheetNameUsed = cached.volumeSheetName || '';
-    lastDataUpdatedAt = cached.exportedAt || '';
-    normalizeStoredRowsCategories(globalData, false);
-    normalizeStoredRowsCategories(efficiencySheetData, true);
+    if (cached.__packedV5 && cached.raw) {
+      const unpacked = await unpackSnapshotJsonAsync(cached.raw);
+      if (unpacked) {
+        globalData = unpacked.trendRows;
+        efficiencySheetData = unpacked.effRows;
+        penaltySheetData = unpacked.penaltyRows || [];
+        volumeSheetData = unpacked.volumeRows || [];
+        monthlyMeta = unpacked.monthlyMeta || {};
+        trendSheetNameUsed = unpacked.trendSheetName;
+        efficiencySheetNameUsed = unpacked.effSheetName;
+        penaltySheetNameUsed = unpacked.penaltySheetName || '';
+        volumeSheetNameUsed = unpacked.volumeSheetName || '';
+        lastDataUpdatedAt = unpacked.exportedAt || '';
+      }
+    } else {
+      globalData = cached.trendRows || [];
+      efficiencySheetData = cached.effRows || [];
+      penaltySheetData = cached.penaltyRows || [];
+      volumeSheetData = cached.volumeRows || [];
+      monthlyMeta = cached.monthlyMeta || {};
+      trendSheetNameUsed = cached.trendSheetName || '';
+      efficiencySheetNameUsed = cached.effSheetName || '';
+      penaltySheetNameUsed = cached.penaltySheetName || '';
+      volumeSheetNameUsed = cached.volumeSheetName || '';
+      lastDataUpdatedAt = cached.exportedAt || '';
+      normalizeStoredRowsCategories(globalData, false);
+      normalizeStoredRowsCategories(efficiencySheetData, true);
+    }
     rebuildMonthlyMetaFromData();
     document.getElementById('syncStatusText').textContent = 'Cache Lokal';
   }
-  await loadExternalSupabaseConfigFile();
-  updateSupabaseUiStatus();
-  refreshAllUI();
-  checkServerJsonUpdate(false);
+  await refreshAllUIAsync();
+  // Jalankan pengecekan update Supabase secara non-blocking setelah UI awal siap diklik
+  setTimeout(() => { checkServerJsonUpdate(false); }, 60);
 });
 </script>
 </body>
